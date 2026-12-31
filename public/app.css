@@ -10,7 +10,7 @@ nav a{display:block;padding:7px 10px;border-radius:7px;color:inherit;text-decora
 /* guias dos itens abertos */
 #guias{flex:none;display:flex;gap:3px;padding:7px 10px 0;background:var(--track);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:thin}#guias[hidden]{display:none}
 .guia{display:flex;align-items:center;flex:0 1 210px;min-width:120px;border-radius:8px 8px 0 0;border:1px solid transparent;border-bottom:0}.guia:hover{background:var(--ac2)}.guia.on{background:var(--bg);border-color:var(--line);box-shadow:inset 0 3px 0 var(--ac)}
-.guia .ir{flex:1;min-width:0;border:0;background:none;padding:6px 2px 6px 11px;text-align:left;line-height:1.25}.guia .ir small{display:block;font-size:11px;color:var(--soft)}.guia .ir span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.guia.on .ir span{font-weight:650}.guia.sujo .ir small::after{content:' ● não salvo';color:var(--bad)}.guia .x{padding:4px 9px}
+.guia .ir{flex:1;min-width:0;border:0;background:none;padding:6px 2px 6px 11px;text-align:left;line-height:1.25}.guia .ir small{display:block;font-size:11px;color:var(--soft)}.guia .ir span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.guia.on .ir span{font-weight:650}.guia .ir small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.guia.sujo .ir small::before{content:'● ';color:var(--bad)}.guia.sujo .ir small::after{content:' não salvo';color:var(--bad)}.guia .x{padding:4px 9px}
 h1{font-size:22px;margin:0;font-weight:650}h2{font-size:15px;margin:0 0 10px;font-weight:650}h3{font-size:14px;margin:0 0 6px}
 button,.btn{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:7px;padding:6px 12px;cursor:pointer}button:hover{border-color:var(--ac)}
 button.pri{background:var(--ac);border-color:var(--ac);color:var(--card);font-weight:600}button.x{border:0;background:none;padding:4px 7px;color:var(--soft)}button.x:hover{color:var(--bad)}button:disabled{opacity:.45;cursor:default}
@@ -73,6 +73,8 @@ table.receitas{display:grid;grid-template-columns:auto fit-content(300px) fit-co
 /* barra com o botão Salvar sempre à vista */
 .bar.fixa{position:sticky;top:-18px;z-index:3;background:var(--bg);margin:-18px -24px 6px;padding:18px 24px 8px}.pendente{color:var(--bad);font-size:13px}.pendente[hidden]{display:none}.rec .side{top:48px}
 @media(max-width:1020px){.bar.fixa{top:-14px;margin:-14px -14px 6px;padding:14px 14px 8px}}
-/* disquete: guarda o equipamento da receita na lista */
+/* disquete: guarda equipamento, mostura ou carbonatação da receita na lista */
 .equipo{display:flex;gap:6px}.equipo>button:first-child{flex:1;min-width:0;text-align:left}.disquete{flex:none;padding:5px 8px;display:flex;align-items:center}.disquete svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round}
 .disquete.falta{background:var(--ac);border-color:var(--ac);color:var(--card)}.disquete.difere{color:var(--ac);border-color:var(--ac)}.disquete.igual{color:var(--soft);opacity:.55}
+/* estilo em Nova Receita */
+#estBusca{width:100%;margin-top:6px}#estLista{margin-top:6px;height:236px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:4px}#estLista h4{margin:6px 8px 4px;font-size:13px;color:var(--soft)}#estLista [role=option]{padding:6px 10px;border-radius:6px;cursor:pointer}#estLista [role=option]:hover{background:var(--bg)}#estLista [aria-selected=true],#estLista [aria-selected=true]:hover{background:var(--ac);color:var(--card)}#estLista [aria-selected=true] small{color:inherit}

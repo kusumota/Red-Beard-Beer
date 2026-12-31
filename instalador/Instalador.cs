@@ -6,9 +6,9 @@
 // Opções: /silencioso  /pasta:<destino>  /trazer:<pasta dados>  /apagardados
 // Testes: /teste:<pasta> (atalhos, dados e registro separados)  /simularadmin (segundo processo sem pedir autorização)
 using System;using System.Collections.Generic;using System.Diagnostics;using System.Drawing;using System.IO;using System.IO.Compression;using System.Reflection;using System.Security.Principal;using System.Threading;using System.Windows.Forms;using Microsoft.Win32;
-[assembly:AssemblyTitle("Instalador do Red Beard Beer")][assembly:AssemblyProduct("Red Beard Beer")][assembly:AssemblyVersion("1.7.0.0")]
+[assembly:AssemblyTitle("Instalador do Red Beard Beer")][assembly:AssemblyProduct("Red Beard Beer")][assembly:AssemblyVersion("1.10.0.0")]
 static class Local{
-  public const string Nome="Red Beard Beer",Versao="1.7.0";
+  public const string Nome="Red Beard Beer",Versao="1.10.0";
   public static string Teste,Dir;public static bool Simular;
   static string Pasta(Environment.SpecialFolder f){return Environment.GetFolderPath(f);}
   public static string Padrao{get{return Path.Combine(Pasta(Environment.SpecialFolder.ProgramFiles),Nome);}}
@@ -171,8 +171,8 @@ class Janela:Form{
     bool livre=!destino.ReadOnly;estado.Text="";
     ocupado=true;ok.Enabled=sair.Enabled=desk.Enabled=traz.Enabled=proc.Enabled=mudar.Enabled=destino.Enabled=false;barra.Visible=true;string de=traz.Checked?pasta:null;bool d=desk.Checked;
     var t=new Thread(()=>{Exception erro=null;int ult=-2;try{Trabalho.Instalar(de,d,(n,m)=>{if(n!=ult){ult=n;BeginInvoke((Action)(()=>{barra.Style=n<0?ProgressBarStyle.Marquee:ProgressBarStyle.Blocks;if(n>=0)barra.Value=n;estado.ForeColor=Suave;estado.Text=m;}));}});}catch(Exception e){erro=e;}
-      BeginInvoke((Action)(()=>{ocupado=false;sair.Enabled=ok.Enabled=true;if(erro!=null){barra.Visible=false;estado.ForeColor=Color.Firebrick;estado.Text="Não deu certo: "+erro.Message;ok.Text="Tentar de novo";desk.Enabled=proc.Enabled=destino.Enabled=true;mudar.Enabled=livre;traz.Enabled=pasta!=null;return;}
-        pronto=true;estado.ForeColor=Suave;estado.Text="Instalado. O programa também está no menu Iniciar.";ok.Text="Abrir agora";sair.Text="Fechar";}));});
+      BeginInvoke((Action)(()=>{ocupado=false;sair.Enabled=ok.Enabled=true;if(erro!=null){barra.Visible=false;estado.ForeColor=Color.Firebrick;estado.Text="Não deu certo: "+erro.Message;ok.Text="Tentar de Novo";desk.Enabled=proc.Enabled=destino.Enabled=true;mudar.Enabled=livre;traz.Enabled=pasta!=null;return;}
+        pronto=true;estado.ForeColor=Suave;estado.Text="Instalado. O programa também está no menu Iniciar.";ok.Text="Abrir Agora";sair.Text="Fechar";}));});
     t.SetApartmentState(ApartmentState.STA);t.Start();
   }
 }
