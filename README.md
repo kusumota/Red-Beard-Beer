@@ -27,6 +27,8 @@ O instalador usa `C:\Program Files\Red Beard Beer` por padrão (o Windows pede a
 
 **Abas de receitas:** crie abas em *Receitas* e arraste as receitas até elas, ou use **Mover**. As pastas do BeerSmith viram abas na importação. Excluir uma aba não apaga receitas.
 
+**Equipamento da receita:** o disquete ao lado dele o guarda na lista de *Equipamentos*. Fica destacado quando o equipamento ainda não está lá, como em receitas importadas.
+
 **Água de Brassagem:** botão no topo da receita. Calcula água de mostura, lavagem e total e grava o resultado nas anotações. O bloco nas anotações se atualiza quando a receita muda; apague-o para parar.
 
 ## Como foi feito

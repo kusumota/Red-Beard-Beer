@@ -73,3 +73,6 @@ table.receitas{display:grid;grid-template-columns:auto fit-content(300px) fit-co
 /* barra com o botão Salvar sempre à vista */
 .bar.fixa{position:sticky;top:-18px;z-index:3;background:var(--bg);margin:-18px -24px 6px;padding:18px 24px 8px}.pendente{color:var(--bad);font-size:13px}.pendente[hidden]{display:none}.rec .side{top:48px}
 @media(max-width:1020px){.bar.fixa{top:-14px;margin:-14px -14px 6px;padding:14px 14px 8px}}
+/* disquete: guarda o equipamento da receita na lista */
+.equipo{display:flex;gap:6px}.equipo>button:first-child{flex:1;min-width:0;text-align:left}.disquete{flex:none;padding:5px 8px;display:flex;align-items:center}.disquete svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round}
+.disquete.falta{background:var(--ac);border-color:var(--ac);color:var(--card)}.disquete.difere{color:var(--ac);border-color:var(--ac)}.disquete.igual{color:var(--soft);opacity:.55}

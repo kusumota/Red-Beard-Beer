@@ -202,7 +202,7 @@ function tReceita(c){
     const det=x.kind==='grain'?nf(corV(x.color),1)+' '+corU()+(x.supplier?' · '+x.supplier:''):x.kind==='hop'?nf(x.alpha,1)+'% AA · '+(OP.hForm[x.form]||''):x.kind==='yeast'?[x.lab,x.product].filter(Boolean).join(' '):icon[x.kind];
     return`<tr><td class="nm">${x.kind==='grain'?`<span class="cor" style="background:${C.srmHex(x.color)}"></span>`:''}<button data-a="editarIng" data-i="${i}">${esc(x.name)}</button><br><small>${esc(det)}</small></td><td style="white-space:nowrap">${q}</td><td>${u}</td><td style="white-space:nowrap">${t}</td><td class="num" style="white-space:nowrap">${z}</td><td><button class="x" data-a="tirar" data-i="${i}" aria-label="Remover ${esc(x.name)}">✕</button></td></tr>`};
   return`<div class="card"><div class="campos"><label><span>Tipo</span>${sel('type',OP.tipoR,R.type)}</label>${campo('Cervejeiro','brewer','txt',R.brewer)}${campo('Data','date','date',R.date)}
-   <label class="dupla"><span>Equipamento</span><button style="width:100%;text-align:left" data-a="editarPerfil" data-c="equip">${esc(R.equip.name||'Definir')}</button></label>${campo('Volume no fermentador','equip.batch','L',R.equip.batch)}${campo('Eficiência','equip.eff','pc',R.equip.eff)}${campo('Tempo de fervura','equip.boilTime','min',R.equip.boilTime)}</div></div>
+   <label class="dupla"><span>Equipamento</span><div class="equipo"><button data-a="editarPerfil" data-c="equip">${esc(R.equip.name||'Definir')}</button>${disquete()}</div></label>${campo('Volume no fermentador','equip.batch','L',R.equip.batch)}${campo('Eficiência','equip.eff','pc',R.equip.eff)}${campo('Tempo de fervura','equip.boilTime','min',R.equip.boilTime)}</div></div>
   <div class="card"><div class="bar" style="margin-bottom:8px"><h2 style="margin:0">Ingredientes</h2><span class="sp"></span>${Object.entries(icon).map(([k,n])=>`<button data-a="escolher" data-c="${k}">+ ${n}</button>`).join('')}</div>
   <div class="wrap">${I.length?`<table class="ing"><thead><tr><th>Ingrediente</th><th>Quantidade</th><th>Uso</th><th>Tempo</th><th class="num">Contribuição</th><th></th></tr></thead><tbody>${I.map(lin).join('')}</tbody></table>`:'<p class="vazio">Comece adicionando os maltes.</p>'}</div>
   <div class="bar" style="margin:12px 0 0"><span class="soft">Total de fermentáveis: <b data-calc="total">${nf(G/1000,2)} kg</b></span><span class="sp"></span><button data-a="ajustar" data-t="og">Ajustar OG</button><button data-a="ajustar" data-t="ibu">Ajustar IBU</button></div></div>
@@ -318,9 +318,30 @@ const poeNota=(t,r)=>{t=t||'';return NOTA.test(t)?t.replace(NOTA,()=>blocoAgua(r
 const notaAgua=()=>{if(R&&NOTA.test(R.notes||''))R.notes=poeNota(R.notes,R)};
 // última receita criada: pelo momento da criação; as antigas e importadas não têm esse registro e valem pela data (no mesmo dia, a de baixo na lista gravada)
 const ultimaCriada=()=>db.recipes.reduce((u,r)=>!u||(r.criada||0)>(u.criada||0)||(r.criada||0)===(u.criada||0)&&(r.date||'')>=(u.date||'')?r:u,null);
-function pedeNome(tit,ok,ini,fn){
-  mctx={ok(){const v=$('#nomeRec').value.replace(/\s+/g,' ').trim();if(!v){toast('Dê um nome à receita');return $('#nomeRec').focus()}fechar();fn(v)}};
-  modal(tit,`<label class="f"><span>Nome da receita</span><input id="nomeRec" maxlength="120" value="${esc(ini)}" placeholder="Ex.: IPA de verão"></label>`,ok);
+/* Equipamento da receita x lista de equipamentos: '' = não está na lista, 'igual' ou 'difere' */
+const mesmoNome=(a,b)=>(a||'').trim().toLowerCase()===(b||'').trim().toLowerCase();
+const difEquip=(a,b)=>F.equip.filter(([k,,u])=>{if(k==='name')return false;const x=a[k],y=b[k];return u==='chk'?!!x!==!!y:u==='area'?(x||'').trim()!==(y||'').trim():Math.abs((+x||0)-(+y||0))>.005});
+function naLista(e){const L=db.equip.filter(x=>mesmoNome(x.name,e.name)),i=L.find(x=>!difEquip(x,e).length);return i?['igual',i]:L.length?['difere',L[0]]:['']}
+function disquete(){
+  const s=naLista(R.equip)[0],t=s==='igual'?'Já está na lista de equipamentos':s?'Na lista, este equipamento tem outros valores. Clique para atualizar ou salvar com outro nome':'Não está na lista de equipamentos. Clique para salvar';
+  return`<button type="button" class="disquete ${s||'falta'}" data-a="salvarEquip" data-k="salvarEquip" title="${t}" aria-label="${t}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 2.5h11l3.5 3.5v11a.5.5 0 0 1-.5.5H3a.5.5 0 0 1-.5-.5V3a.5.5 0 0 1 .5-.5z"/><path d="M6 2.5v5h7v-5M5.5 17.500v-6.500h9v6.500"/></svg></button>`}
+function guardaEquip(e,id){
+  const x={...clone(e),id:id||uid()};delete x.seed;db.equip=id?db.equip.map(i=>i.id===id?x:i):[...db.equip,x];
+  const g=guias.find(d=>d.c==='equip'&&d.id===id);if(g){g.obj=clone(x);g.orig=JSON.stringify(g.obj)}
+  salvar('equip');desenhar();toast(`“${x.name}” ${id?'atualizado':'salvo'} na lista de equipamentos`)}
+const equipNovoNome=ini=>pedeNome('Salvar equipamento','Salvar',ini,v=>{
+  if(db.equip.some(x=>mesmoNome(x.name,v))){toast('Já existe um equipamento com esse nome');return equipNovoNome(v)}
+  if(v!==R.equip.name)muda(()=>{R.equip.name=v});guardaEquip(R.equip)},'Nome do equipamento','Ex.: Panela 45 litros');
+function salvarEquip(){
+  const e=R.equip,[s,x]=naLista(e);if(!e.name?.trim())return equipNovoNome('');
+  if(s==='igual')return toast('Este equipamento já está na lista');if(!s)return guardaEquip(e);
+  const v=(o,[k,,u])=>u==='chk'?(o[k]?'Sim':'Não'):u==='area'?(o[k]?.trim()?'texto':'vazio'):((edit(U[u][0](+o[k]||0),2)||'0')+' '+(U[u][3]||'')).trim(),D1=difEquip(x,e);
+  mctx={ok(){if(sujo(guias.find(d=>d.c==='equip'&&d.id===x.id)))return toast('Esse equipamento tem alterações não salvas em outra guia');fechar();guardaEquip(e,x.id)},outro(){fechar();equipNovoNome(e.name.trim()+' 2')}};
+  modal('Equipamento já existe',`<p>“${esc(x.name)}” está na lista com outros valores. Atualizar não muda as receitas já feitas.</p><table><thead><tr><th>Campo</th><th class="num">Na lista</th><th class="num">Nesta receita</th></tr></thead><tbody>${D1.map(f=>`<tr><td>${f[1]}</td><td class="num">${v(x,f)}</td><td class="num">${v(e,f)}</td></tr>`).join('')}</tbody></table>`,'Atualizar na lista','<button data-a="equipOutro" style="margin-right:auto">Salvar com outro nome</button>');
+}
+function pedeNome(tit,ok,ini,fn,rot='Nome da receita',ex='Ex.: IPA de verão'){
+  mctx={ok(){const v=$('#nomeRec').value.replace(/\s+/g,' ').trim();if(!v){toast(rot==='Nome da receita'?'Dê um nome à receita':'Dê um nome');return $('#nomeRec').focus()}fechar();fn(v)}};
+  modal(tit,`<label class="f"><span>${rot}</span><input id="nomeRec" maxlength="120" value="${esc(ini)}" placeholder="${ex}"></label>`,ok);
 }
 function novaReceita(nome){const st=db.style.find(s=>/American Pale Ale/i.test(s.name))||db.style[0],e=ultimaCriada()?.equip||db.equip[0],r={id:uid(),criada:Date.now(),name:nome,brewer:db.opts.brewer||'',date:hoje(),folder:abaR||'',type:'grao',style:clone(st||{}),equip:clone(e||{batch:20,boilTime:60,eff:70}),mash:clone(db.mash.find(m=>/67|Medium Body, No/i.test(m.name))||db.mash[0]||{name:'',steps:[]}),ingredients:[],carb:{...clone(db.carb[0]||{type:'priming',temp:20,rate:100}),vols:2.4},age:clone(db.age[0]||{stages:[]}),measured:{},log:[],notes:'',aguaAuto:true};abre('receita/'+r.id,r);location.hash='receita/'+r.id}
 async function importar(){if(guias.some(sujo))return toast('Salve ou feche as guias com alterações antes de importar');try{await gravarJa();const x=await D.importarBeerSmith(db),n=Object.values(x).reduce((a,b)=>a+b,0);db.opts.importado=true;salvar('opts');desenhar();toast(n?`${n} itens importados, incluindo ${x.recipes||0} receitas`:'Nada novo para importar')}catch(e){toast('Falha ao importar: '+e.message)}}
@@ -365,7 +386,7 @@ const A={
  agua100(){muda(()=>{R.aguaAuto=false;const v=C.volumes(R,opt()),k=(v.totalMash-v.tunAdd)/v.infusions;if(k>0&&Number.isFinite(k))R.mash.steps.forEach(s=>{if(s.type==='infusao')s.water*=k})})},
  casarAgua(){const a=aguaR(),alvo=db.water.find(w=>w.id===R.alvoAgua);if(alvo)muda(()=>R.salts=C.matchWater(a.base,alvo,a.L,R.semGiz?['chalk']:[]))},
  leitura(){muda(()=>R.log.push({date:hoje(),sg:null,temp:null}))},tirarLeitura(d){muda(()=>R.log.splice(+d.i,1))},padroes(){for(const k in C.DEFAULTS)delete aqui().obj[k];desenhar();toast(sujo(aqui())?'Valores padrão de volta. Clique em Salvar para gravar':'Já estão nos valores padrão')},
- salvarEd(){salvarEd()},naoSalvar(){mctx?.nao?.()},
+ salvarEquip,equipOutro(){mctx?.outro?.()},salvarEd(){salvarEd()},naoSalvar(){mctx?.nao?.()},
 };
 document.addEventListener('click',e=>{if(e.target.id==='modal')return fechar();const b=e.target.closest('[data-a]');if(!b)return;if(b.tagName==='TR'&&e.target.closest('a'))return;e.stopPropagation();A[b.dataset.a]?.(b.dataset)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').innerHTML)fechar();
