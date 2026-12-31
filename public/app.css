@@ -6,7 +6,11 @@ nav{width:204px;flex:none;border-right:1px solid var(--line);padding:14px 10px;o
 nav .logo{display:flex;gap:9px;align-items:center;font-size:17px;font-weight:650;padding:2px 8px 12px}nav .logo img{width:26px}
 nav h4{margin:14px 10px 4px;font-size:12px;color:var(--soft);font-weight:600}
 nav a{display:block;padding:7px 10px;border-radius:7px;color:inherit;text-decoration:none}nav a:hover{background:var(--track)}nav a.on{background:var(--ac2);color:var(--ac);font-weight:600}
-main{flex:1;min-width:0;height:100vh;overflow:auto;padding:18px 24px 60px}
+#col{flex:1;min-width:0;height:100vh;display:flex;flex-direction:column}main{flex:1;min-height:0;overflow:auto;padding:18px 24px 60px}
+/* guias dos itens abertos */
+#guias{flex:none;display:flex;gap:3px;padding:7px 10px 0;background:var(--track);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:thin}#guias[hidden]{display:none}
+.guia{display:flex;align-items:center;flex:0 1 210px;min-width:120px;border-radius:8px 8px 0 0;border:1px solid transparent;border-bottom:0}.guia:hover{background:var(--ac2)}.guia.on{background:var(--bg);border-color:var(--line);box-shadow:inset 0 3px 0 var(--ac)}
+.guia .ir{flex:1;min-width:0;border:0;background:none;padding:6px 2px 6px 11px;text-align:left;line-height:1.25}.guia .ir small{display:block;font-size:11px;color:var(--soft)}.guia .ir span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.guia.on .ir span{font-weight:650}.guia.sujo .ir small::after{content:' ● não salvo';color:var(--bad)}.guia .x{padding:4px 9px}
 h1{font-size:22px;margin:0;font-weight:650}h2{font-size:15px;margin:0 0 10px;font-weight:650}h3{font-size:14px;margin:0 0 6px}
 button,.btn{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:7px;padding:6px 12px;cursor:pointer}button:hover{border-color:var(--ac)}
 button.pri{background:var(--ac);border-color:var(--ac);color:var(--card);font-weight:600}button.x{border:0;background:none;padding:4px 7px;color:var(--soft)}button.x:hover{color:var(--bad)}button:disabled{opacity:.45;cursor:default}
@@ -37,7 +41,7 @@ small,.soft{color:var(--soft)}small{font-size:12px}
 .vazio{color:var(--soft);padding:26px;text-align:center}.cor{display:inline-block;width:15px;height:15px;border-radius:4px;border:1px solid #0003;vertical-align:-3px;margin-right:6px}.neg{color:var(--bad)}.pos{color:var(--ok)}
 svg text{fill:var(--soft);font-size:11px}svg .v{fill:var(--ink);font-weight:600}
 .nome{font-size:21px;font-weight:650;border-color:transparent;background:transparent;padding:3px 6px;flex:1;min-width:200px}.nome:hover{border-color:var(--line)}
-@media print{nav,.tabs,.bar,.side,#toast,.noprint{display:none!important}main{height:auto;overflow:visible;padding:0}body{background:#fff;color:#000;display:block}.rec{display:block}.card{border:0;box-shadow:none;padding:4px 0;break-inside:avoid}}
+@media print{#col{display:block;height:auto}#guias,nav,.tabs,.bar,.side,#toast,.noprint{display:none!important}main{height:auto;overflow:visible;padding:0}body{background:#fff;color:#000;display:block}.rec{display:block}.card{border:0;box-shadow:none;padding:4px 0;break-inside:avoid}}
 .campos label>.un{font-size:14px;color:var(--ink);margin:0}.campos label>.un i{font-size:12px}
 .ing .nm input{min-width:120px}
 

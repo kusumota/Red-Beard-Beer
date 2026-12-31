@@ -21,7 +21,9 @@ O instalador usa `C:\Program Files\Red Beard Beer` por padrão (o Windows pede a
 
 ## Recursos
 
-**Salvar:** na receita e em *Opções*, as alterações só são gravadas no botão **Salvar** (ou Ctrl+S). Ao sair ou fechar com algo pendente, o programa pergunta. Na lista de receitas e nos cadastros, cada ação confirmada é gravada na hora.
+**Guias:** receitas, itens de cadastro e *Opções* abrem em guias no topo e continuam abertos ao mudar de tela, cada um com o próprio rascunho. Feche no ✕ ou com o botão do meio do mouse.
+
+**Salvar:** nas guias, as alterações só são gravadas no botão **Salvar** (ou Ctrl+S). Ao fechar a guia ou o programa com algo pendente, ele pergunta. Na lista de receitas, cada ação confirmada é gravada na hora.
 
 **Abas de receitas:** crie abas em *Receitas* e arraste as receitas até elas, ou use **Mover**. As pastas do BeerSmith viram abas na importação. Excluir uma aba não apaga receitas.
 

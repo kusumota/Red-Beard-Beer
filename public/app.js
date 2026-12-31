@@ -10,29 +10,61 @@ const dataBR=s=>/^\d{4}-\d\d-\d\d/.test(s||'')?s.slice(0,10).split('-').reverse(
 const get=(o,p)=>p.split('.').reduce((a,k)=>a?.[k],o),set=(o,p,v)=>{const k=p.split('.'),l=k.pop();let a=o;for(const x of k)a=a[x]??={};a[l]=v};
 let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2800)};
 let db,R=null,tab='receita',undo=[],filtro='',ferr={},mctx=null;
-const pend={};const salvar=c=>{clearTimeout(pend[c]);pend[c]=setTimeout(async()=>{delete pend[c];try{await D.gravar(c,db[c])}catch(e){toast('Não foi possível salvar: '+e.message)}},400)};
+const pend={};const salvar=c=>{sinc();clearTimeout(pend[c]);pend[c]=setTimeout(async()=>{delete pend[c];try{await D.gravar(c,db[c])}catch(e){toast('Não foi possível salvar: '+e.message)}},400)};
 const gravarJa=()=>Promise.all(Object.keys(pend).map(c=>{clearTimeout(pend[c]);delete pend[c];return D.gravar(c,db[c])}));
-/* Receita e Opções são rascunhos: só vão para o disco no botão Salvar (ou Ctrl+S).
-   ed = o que está aberto; orig = texto do que está gravado ('' = receita nova, ainda não gravada) */
-let ed=null,recemCriada=null;
-const alvoEd=()=>ed.c==='opts'?db.opts:db.recipes.find(x=>x.id===ed.id),sujo=()=>!!ed&&JSON.stringify(alvoEd())!==ed.orig;
-const confirmaCampo=()=>{if(!mctx)document.activeElement?.blur?.()};
-async function salvarEd(){
-  confirmaCampo();if(!ed)return true;
-  const ruim=[...document.querySelectorAll('#main input[data-u]')].find(e=>ler(e)===undefined);if(ruim){toast('Número inválido: '+ruim.value);ruim.focus();return false}
-  const e=ed,txt=JSON.stringify(alvoEd());
-  try{await D.gravar(e.c,db[e.c])}catch(x){toast('Não foi possível salvar: '+x.message);return false}
-  e.orig=txt;if(ed===e&&!mctx)desenhar();toast(e.c==='opts'?'Opções salvas':'Receita salva');return true;
+/* Guias: cada receita, item de cadastro ou Opções fica aberto numa guia com o próprio rascunho.
+   r = endereço; c = coleção; obj = rascunho; orig = texto do que está gravado ('' = item novo). db só tem o que está gravado. */
+let guias=[];
+const NOME1={grain:'Malte',hop:'Lúpulo',yeast:'Levedura',misc:'Outro ingrediente',water:'Água',equip:'Equipamento',mash:'Mostura',carb:'Carbonatação'};
+const sujo=d=>!!d&&JSON.stringify(d.obj)!==d.orig,aqui=()=>guias.find(d=>d.r===atual);
+const titulo=d=>d.c==='opts'?'Opções':d.obj.name?.trim()||(d.c==='recipes'?'Sem nome':'Novo: '+NOME1[d.c].toLowerCase());
+function abre(r,novo){
+  let d=guias.find(d=>d.r===r);if(d)return d;
+  const [t,a,b]=r.split('/'),c=t==='receita'?'recipes':t==='item'&&NOME1[a]?a:r==='opcoes'?'opts':'';if(!c)return;
+  const id=c==='opts'?undefined:c==='recipes'?a:b,x=novo||(c==='opts'?db.opts:db[c].find(x=>x.id===id));if(!x)return;
+  const obj=clone(x);
+  // campos que as telas criam vazios ao desenhar: criados já aqui, para só abrir não contar como alteração
+  if(c==='recipes'){obj.starter||={L:1,og:1.036,stir:false};obj.log??=[];obj.measured??={}}
+  d={r,c,id,obj,orig:novo?'':JSON.stringify(obj),undo:[],tab:'receita',sc:0};guias.push(d);return d;
 }
-function descartar(){
-  if(ed.c==='opts')db.opts=JSON.parse(ed.orig);else if(!ed.orig)db.recipes=db.recipes.filter(x=>x.id!==ed.id);else{const i=db.recipes.findIndex(x=>x.id===ed.id);db.recipes[i]=JSON.parse(ed.orig)}
-  ed=null;undo=[];
+// o que a lista muda na hora (nome, aba, exclusão) vale também para as guias abertas
+function sinc(){
+  guias=guias.filter(d=>{
+    if(!d.orig)return true;const s=d.c==='opts'?db.opts:db[d.c].find(x=>x.id===d.id);if(!s)return false;
+    const base=JSON.parse(d.orig);
+    for(const k of {recipes:['name','folder'],opts:['abas','importado']}[d.c]||[])if(JSON.stringify(s[k])!==JSON.stringify(base[k])){base[k]=clone(s[k]);d.obj[k]=clone(s[k])}
+    d.orig=JSON.stringify(base);return true});
+}
+const confirmaCampo=()=>{if(!mctx)document.activeElement?.blur?.()};
+async function salvarEd(d=aqui()){
+  confirmaCampo();if(!d)return true;
+  const cur=d===aqui(),ruim=cur&&[...document.querySelectorAll('#main input[data-u]')].find(e=>ler(e)===undefined);if(ruim){toast('Número inválido: '+ruim.value);ruim.focus();return false}
+  if(d.c!=='opts'&&!String(d.obj.name||'').trim()){toast('Dê um nome antes de salvar');if(cur)$('#main [data-b=name]')?.focus();return false}
+  if(d.c!=='opts')delete d.obj.seed;
+  const txt=JSON.stringify(d.obj),x=JSON.parse(txt),antes=db[d.c];
+  db[d.c]=d.c==='opts'?x:antes.some(i=>i.id===d.id)?antes.map(i=>i.id===d.id?x:i):[...antes,x];const novo=db[d.c];
+  try{await D.gravar(d.c,novo)}catch(e){if(db[d.c]===novo)db[d.c]=antes;toast('Não foi possível salvar: '+e.message);return false}
+  d.orig=txt;if(!mctx)desenhar();toast(d.c==='opts'?'Opções salvas':d.c==='recipes'?'Receita salva':'Salvo: '+titulo(d));return true;
 }
 // só segue quando a pessoa escolhe Salvar ou Não salvar; Cancelar deixa tudo como está
-const aoSair=segue=>{mctx={ok(){fechar();salvarEd().then(v=>v&&segue())},nao(){fechar();descartar();segue()}};modal('Salvar alterações?',`<p>${ed.c==='opts'?'As opções têm':`“${esc(alvoEd().name)}” tem`} alterações que ainda não foram salvas.</p>`,'Salvar','<button data-a="naoSalvar" style="margin-right:auto">Não salvar</button>')};
-const bSalvar=()=>{const s=sujo();return`<span class="pendente" id="aviso"${s?'':' hidden'}>Não salvo</span><button class="pri" id="bSalvar" data-a="salvarEd" title="Ctrl+S"${s?'':' disabled'}>Salvar</button>`};
-D.antesDeFechar(async()=>{confirmaCampo();if(sujo()){D.esperar();await new Promise(aoSair)}return gravarJa()});
-addEventListener('beforeunload',e=>{confirmaCampo();gravarJa().catch(()=>{});if(sujo())e.preventDefault()});
+function aoSair(L,segue){
+  mctx={async ok(){fechar();for(const d of L)if(!await salvarEd(d)){location.hash=d.r;return}segue()},nao(){fechar();guias=guias.filter(d=>!L.includes(d));segue()}};
+  modal('Salvar alterações?',L.length>1?`<p>Estas ${L.length} guias têm alterações que ainda não foram salvas:</p><p>${L.map(d=>'<b>'+esc(titulo(d))+'</b>').join('<br>')}</p>`:`<p>${L[0].c==='opts'?'As opções têm':`“${esc(titulo(L[0]))}” tem`} alterações que ainda não foram salvas.</p>`,L.length>1?'Salvar tudo':'Salvar','<button data-a="naoSalvar" style="margin-right:auto">Não salvar</button>');
+}
+const lista1=d=>d.c==='recipes'||d.c==='opts'?'receitas':'db/'+d.c;
+function fechaGuia(r){
+  if(r===atual)confirmaCampo();const d=guias.find(d=>d.r===r);if(!d)return;
+  const tira=()=>{const i=guias.indexOf(d);guias=guias.filter(x=>x!==d);if(r===atual)location.hash=(guias[i<0?0:i]||guias[i-1])?.r||lista1(d);else desenhar()};
+  sujo(d)?aoSair([d],tira):tira();
+}
+const bSalvar=()=>{const s=sujo(aqui());return`<span class="pendente" id="aviso"${s?'':' hidden'}>Não salvo</span><button class="pri" id="bSalvar" data-a="salvarEd" title="Ctrl+S"${s?'':' disabled'}>Salvar</button>`};
+function vGuias(){
+  const e=$('#guias');e.hidden=!guias.length;
+  e.innerHTML=guias.map(d=>{const t=esc(titulo(d)),tp=d.c==='recipes'?'Receita':d.c==='opts'?'Programa':NOME1[d.c];return`<div class="guia${d.r===atual?' on':''}${sujo(d)?' sujo':''}" data-g="${esc(d.r)}"><button class="ir" data-a="irGuia" data-r="${esc(d.r)}" title="${tp}: ${t}"${d.r===atual?' aria-current="page"':''}><small>${tp}</small><span>${t}</span></button><button class="x" data-a="fechaGuia" data-r="${esc(d.r)}" aria-label="Fechar ${t}" title="Fechar">✕</button></div>`}).join('');
+  e.querySelector('.on')?.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+D.antesDeFechar(async()=>{confirmaCampo();const L=guias.filter(sujo);if(L.length){D.esperar();await new Promise(ok=>aoSair(L,ok))}return gravarJa()});
+addEventListener('beforeunload',e=>{confirmaCampo();gravarJa().catch(()=>{});if(guias.some(sujo))e.preventDefault()});
 // redesenhar com o botão do mouse apertado trocaria o botão sob o cursor e o clique se perderia
 let apertado=false,fila=[];const solta=()=>{apertado=false;const f=fila;fila=[];f.forEach(x=>setTimeout(x))},depois=f=>apertado?fila.push(f):setTimeout(f);
 addEventListener('pointerdown',e=>{apertado=!e.target.closest?.('select')},true);
@@ -54,7 +86,7 @@ const OP={
 /* ---------- campos ligados a dados ---------- */
 // conversões: [exibir, guardar, casas, unidade]
 const U={n:[x=>x,x=>x,2,''],i:[x=>x,x=>x,0,''],kg:[x=>x/1000,x=>x*1000,3,'kg'],g:[x=>x,x=>x,2,'g'],L:[x=>x,x=>x,2,'L'],Lh:[x=>x,x=>x,2,'L/h'],c:[x=>x,x=>x,1,'°C'],min:[x=>x,x=>x,0,'min'],d:[x=>x,x=>x,0,'dias'],pc:[x=>x,x=>x,2,'%'],m:[x=>x,x=>x,0,'m'],sg:[x=>x,x=>x>2?x/1000:x,4,'SG'],co2:[x=>x,x=>x,2,'vol'],ppm:[x=>x,x=>x,1,'ppm'],rs:[x=>x,x=>x,2,'R$'],bi:[x=>x,x=>x,0,'bi'],srm:[x=>corV(x),x=>ebc()?x/1.97:x,1,null]};
-const raiz=e=>e.dataset.o==='m'?mctx.o:e.dataset.o==='opts'?db.opts:e.dataset.o==='t'?ferr:R;
+const raiz=e=>e.dataset.o==='m'?mctx.o:['opts','i'].includes(e.dataset.o)?aqui().obj:e.dataset.o==='t'?ferr:R;
 const sel=(b,ops,v,o='r')=>`<select data-b="${b}" data-o="${o}" data-k="${b}">${v&&!ops[v]?`<option selected value="${esc(v)}">${esc(v)}</option>`:''}${Object.entries(ops).map(([k,n])=>`<option value="${k}"${k===v?' selected':''}>${n}</option>`).join('')}</select>`;
 function inp(b,u,v,o='r',cls='',ph=''){
   if(u==='txt')return`<input data-b="${b}" data-o="${o}" data-k="${b}" value="${esc(v)}" class="${cls}" placeholder="${esc(ph)}">`;
@@ -99,22 +131,19 @@ const MENU=[['','receitas','Receitas'],['Ingredientes','db/grain','Maltes'],['',
 // tela aberta de fato: só muda depois da checagem de alterações pendentes, nunca direto pelo endereço
 let atual=location.hash.slice(1)||'receitas';const rota=()=>atual;
 function desenhar(){
+  if((location.hash.slice(1)||'receitas')!==atual)return; // troca de tela a caminho: o hashchange desenha
   const r=rota(),a=document.activeElement?.dataset?.k,ao=document.activeElement?.dataset?.o,sc=$('#main').scrollTop,mesma=$('#main').dataset.r===r+tab;
-  $('#nav').innerHTML='<div class="logo"><img src="icone.png" alt=""><b>Red Beard Beer</b></div>'+MENU.map(([g,h,n])=>(g?`<h4>${g}</h4>`:'')+`<a href="#${h}" class="${r===h||(h==='receitas'&&r.startsWith('receita/'))?'on':''}">${n}</a>`).join('');
-  let h;R=r.startsWith('receita/')?db.recipes.find(x=>x.id===r.slice(8))||null:null;
-  const c=R?'recipes':r==='opcoes'?'opts':'',id=R?.id;
-  // campos que as telas criam vazios ao desenhar: criados antes da comparação, para só abrir não contar como alteração
-  if(R){R.starter||={L:1,og:1.036,stir:false};R.log??=[];R.measured??={}}
-  if(ed?.c!==c||ed?.id!==id)ed=c?{c,id,orig:id&&id===recemCriada?'':JSON.stringify(R||db.opts)}:null;
-  recemCriada=null;
+  $('#nav').innerHTML='<div class="logo"><img src="icone.png" alt=""><b>Red Beard Beer</b></div>'+MENU.map(([g,h,n])=>(g?`<h4>${g}</h4>`:'')+`<a href="#${h}" class="${r===h||(h==='receitas'&&r.startsWith('receita/'))||r.startsWith(h.replace('db/','item/')+'/')?'on':''}">${n}</a>`).join('');
+  const d=abre(r);let h;R=d?.c==='recipes'?d.obj:null;vGuias();
   if(r.startsWith('receita/')){h=R?vReceita():'<p class="vazio">Receita não encontrada.</p>'}
-  else if(r.startsWith('db/')&&COLS[r.slice(3)])h=vLista(r.slice(3));else if(r==='ferramentas')h=vFerr();else if(r==='opcoes')h=vOpc();else h=vReceitas();
+  else if(r.startsWith('db/')&&COLS[r.slice(3)])h=vLista(r.slice(3));else if(r.startsWith('item/'))h=d?vItem(d):'<p class="vazio">Item não encontrado.</p>';else if(r==='ferramentas')h=vFerr();else if(r==='opcoes')h=vOpc();else h=vReceitas();
   $('#main').innerHTML=h;$('#main').dataset.r=r+tab;$('#main').scrollTop=mesma?sc:0;
   if(a&&!mctx){const e=[...document.querySelectorAll('#main [data-k]')].find(e=>e.dataset.k===a&&e.dataset.o===ao);if(e){e.focus();if(e.select&&e.type!=='date'&&e.dataset.u)e.select()}}
 }
 addEventListener('hashchange',()=>{
-  confirmaCampo();if(sujo()){const vai=location.hash;history.replaceState(null,'','#'+atual);return aoSair(()=>{location.hash=vai})}
-  atual=location.hash.slice(1)||'receitas';  filtro='';selR.clear();undo=[];tab='receita';desenhar()});
+  confirmaCampo();const a=aqui();if(a){a.tab=tab;a.sc=$('#main').scrollTop}
+  atual=location.hash.slice(1)||'receitas';filtro='';selR.clear();const d=abre(atual);undo=d?.undo||[];tab=d?.tab||'receita';desenhar();$('#main').scrollTop=d?.sc||0;
+});
 /* ---------- telas ---------- */
 const copo=(srm)=>`<svg viewBox="0 0 46 58" role="img" aria-label="Cor da cerveja"><path d="M6 12h34l-5 43H11z" fill="${C.srmHex(srm)}" stroke="var(--line)"/><path d="M5 12c-2-6 4-9 8-7 3-5 12-5 15 0 6-3 14 1 13 7z" fill="#fff8ea" stroke="#d9c9a8"/></svg>`;
 /* abas da lista: null = todas, '' = sem aba, texto = aba criada pelo usuário (campo folder da receita, o mesmo das pastas do BeerSmith) */
@@ -240,7 +269,9 @@ const sg=v=>nf(v,3),T=[
 ];
 const resF=t=>{const o=ferr[t[0]],falta=t[2].some(f=>f[3]!=null&&!Number.isFinite(o[f[0]]));if(falta)return'<span class="soft">Preencha os campos</span>';return`<div class="kv">${t[3](o).map(([a,b])=>`<span>${a}</span><span>${b}</span>`).join('')}</div>`};
 function vFerr(){for(const t of T)ferr[t[0]]??=Object.fromEntries(t[2].map(f=>[f[0],f[3]]));return`<div class="bar"><h1>Ferramentas</h1></div><div class="fer">${T.map(t=>`<div class="card"><h2>${t[1]}</h2>${form(t[2].map(([k,n,u])=>[k,n,u]),ferr[t[0]],'t').replace(/data-b="/g,`data-b="${t[0]}.`).replace(/data-k="/g,`data-k="${t[0]}.`)}<div class="res" data-res="${t[0]}">${resF(t)}</div></div>`).join('')}</div>`}
-function vOpc(){const o=opt(),x={...o,cor:db.opts.cor||'srm'};
+function vItem(d){const k=d.c,novo=!d.orig;
+  return`<div class="bar fixa"><h1>${esc(titulo(d))}</h1><span class="sp"></span>${novo?'':'<button class="perigo" data-a="excluirItem">Excluir</button>'}${bSalvar()}</div><div class="card">${form(F[k],d.obj,'i')}${k==='mash'?etapas(d.obj,'i'):''}</div>`}
+function vOpc(){const o={...opt(),...aqui().obj},x={...C.DEFAULTS,...aqui().obj,cor:aqui().obj.cor||'srm'};
   return`<div class="bar fixa"><h1>Opções</h1><span class="sp"></span>${bSalvar()}</div><div class="card"><h2>Geral</h2>${form([['brewer','Seu nome (novas receitas)','txt','dupla'],['cor','Unidade de cor','cor'],['formula','Fórmula de amargor','formula']],x,'opts')}</div>
   <div class="card"><h2>Lúpulo</h2>${form([['pellet','Ajuste para pellet','pc'],['plug','Ajuste para plug','pc'],['leaf','Ajuste para flor','pc'],['fwh','Primeiro mosto','pc'],['mashHop','Na mostura','pc']],x,'opts')}</div>
   <div class="card"><h2>Mostura e fermentação</h2>${form([['steepEff','Aproveitamento em infusão','pc'],['absorb','Absorção dos grãos (L/kg)','n'],['absorbBiab','Absorção em BIAB (L/kg)','n'],['maltHeat','Calor específico do malte','n'],['grainVol','Volume dos grãos (L/kg)','n'],['pitchAle','Inóculo ale (mi/ml/°P)','n'],['pitchLager','Inóculo lager (mi/ml/°P)','n'],['fgAdjust','Ajustar a FG pela temperatura de mostura','chk','dupla']],x,'opts')}<p><button data-a="padroes">Restaurar valores padrão</button></p></div>
@@ -252,16 +283,16 @@ const fechar=()=>{$('#modal').innerHTML='';mctx=null;foco=undefined};
 const PER={equip:1,mash:1,style:1,carb:1,age:1};
 function escolher(k){mctx={k,q:''};modal(PER[k]?'Escolher '+({equip:'equipamento',mash:'perfil de mostura',style:'estilo',carb:'carbonatação'}[k]):'Adicionar '+icon[k].toLowerCase(),`<input type="search" id="mbusca" placeholder="Buscar" aria-label="Buscar"><div id="mlista" class="wrap" style="margin-top:10px">${mLista()}</div>`,'')}
 const mLista=()=>{const L=acha(mctx.k,mctx.q);return L.length?tab2(mctx.k,L.slice(0,120),'pegar')+(L.length>120?'<p class="soft">Refine a busca para ver mais.</p>':''):'<p class="vazio">Nada encontrado.</p>'};
-const etapas=o=>`<h3 style="margin-top:14px">Etapas</h3>${o.steps.map((s,i)=>`<div class="bar" style="margin-bottom:6px;flex-wrap:nowrap">${inp(`steps.${i}.name`,'txt',s.name,'m')}${sel(`steps.${i}.type`,OP.sType,s.type,'m')}${['temp:c','time:min','water:L'].map(x=>x.split(':')).map(([a,u])=>inp(`steps.${i}.${a}`,u,s[a],'m')).join('')}<button class="x" data-a="mTiraEtapa" data-i="${i}" aria-label="Remover etapa">✕</button></div>`).join('')}<button data-a="mEtapa">+ Etapa</button>`;
+const etapas=(o,q='m')=>`<h3 style="margin-top:14px">Etapas</h3>${o.steps.map((s,i)=>`<div class="bar" style="margin-bottom:6px;flex-wrap:nowrap">${inp(`steps.${i}.name`,'txt',s.name,q)}${sel(`steps.${i}.type`,OP.sType,s.type,q)}${['temp:c','time:min','water:L'].map(x=>x.split(':')).map(([a,u])=>inp(`steps.${i}.${a}`,u,s[a],q)).join('')}<button class="x" data-a="mTiraEtapa" data-i="${i}" aria-label="Remover etapa">✕</button></div>`).join('')}<button data-a="mEtapa">+ Etapa</button>`;
 function editor(k,o,salva,exc,bt='Salvar'){mctx={k,o,salva};const c=()=>form(F[k],o,'m')+(k==='mash'?etapas(o):'');mctx.re=()=>{$('#modal .corpo').innerHTML=c()};modal(o.name||'Novo item',c(),bt,exc?'<button class="x" data-a="mExcluir" style="margin-right:auto">Excluir</button>':'');mctx.exc=exc}
 const pergunta=(t,txt,ok,fn)=>{mctx={fn};modal(t,`<p>${txt}</p>`,ok)};
 /* ---------- alterações ---------- */
 const marca=()=>{undo.push(JSON.stringify(R));if(undo.length>60)undo.shift()};
 // Em receitas novas a água de mostura acompanha os grãos (3 L/kg) até você definir outra quantidade
 const aguaAuto=()=>{if(!R?.aguaAuto)return;const v=C.volumes(R,opt()),s=(R.mash?.steps||[]).filter(s=>s.type==='infusao');if(v.mashW>0&&s.length===1)s[0].water=Math.round(Math.max(0,Math.min(R.mash.biab?1e9:R.razaoAgua>0?v.mashW*R.razaoAgua-v.tunAdd:v.mashW*3,v.totalMash-v.tunAdd))*(R.razaoAgua>0?100:10))/(R.razaoAgua>0?100:10)};
-const mudou=()=>{R=db.recipes.find(x=>x.id===R.id);aguaAuto();notaAgua();desenhar()};
+const mudou=()=>{R=aqui().obj;aguaAuto();notaAgua();desenhar()};
 const muda=f=>{marca();f();mudou()};
-const troca=n=>{const i=db.recipes.findIndex(x=>x.id===R.id);db.recipes[i]=n};
+const troca=n=>{aqui().obj=n};
 /* ---------- Água de Brassagem ---------- */
 function aguaBrassagem(){
   const de=C.brewWaterInputs(R,opt()),o={...de},m=comMostura();if(m&&!(o.razao>0))o.razao=3;
@@ -285,17 +316,22 @@ function blocoAgua(r){
 }
 const poeNota=(t,r)=>{t=t||'';return NOTA.test(t)?t.replace(NOTA,()=>blocoAgua(r)):(t.trimEnd()?t.trimEnd()+'\n\n':'')+blocoAgua(r)};
 const notaAgua=()=>{if(R&&NOTA.test(R.notes||''))R.notes=poeNota(R.notes,R)};
-function novaReceita(){const st=db.style.find(s=>/American Pale Ale/i.test(s.name))||db.style[0],e=db.recipes.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0]?.equip||db.equip[0],r={id:uid(),name:'Nova receita',brewer:db.opts.brewer||'',date:hoje(),folder:abaR||'',type:'grao',style:clone(st||{}),equip:clone(e||{batch:20,boilTime:60,eff:70}),mash:clone(db.mash.find(m=>/67|Medium Body, No/i.test(m.name))||db.mash[0]||{name:'',steps:[]}),ingredients:[],carb:{...clone(db.carb[0]||{type:'priming',temp:20,rate:100}),vols:2.4},age:clone(db.age[0]||{stages:[]}),measured:{},log:[],notes:'',aguaAuto:true};db.recipes.push(r);recemCriada=r.id;location.hash='receita/'+r.id}
-async function importar(){if(sujo())return toast('Salve as opções antes de importar');try{await gravarJa();const x=await D.importarBeerSmith(db),n=Object.values(x).reduce((a,b)=>a+b,0);db.opts.importado=true;salvar('opts');ed=null;desenhar();toast(n?`${n} itens importados, incluindo ${x.recipes||0} receitas`:'Nada novo para importar')}catch(e){toast('Falha ao importar: '+e.message)}}
+// última receita criada: pelo momento da criação; as antigas e importadas não têm esse registro e valem pela data (no mesmo dia, a de baixo na lista gravada)
+const ultimaCriada=()=>db.recipes.reduce((u,r)=>!u||(r.criada||0)>(u.criada||0)||(r.criada||0)===(u.criada||0)&&(r.date||'')>=(u.date||'')?r:u,null);
+function pedeNome(tit,ok,ini,fn){
+  mctx={ok(){const v=$('#nomeRec').value.replace(/\s+/g,' ').trim();if(!v){toast('Dê um nome à receita');return $('#nomeRec').focus()}fechar();fn(v)}};
+  modal(tit,`<label class="f"><span>Nome da receita</span><input id="nomeRec" maxlength="120" value="${esc(ini)}" placeholder="Ex.: IPA de verão"></label>`,ok);
+}
+function novaReceita(nome){const st=db.style.find(s=>/American Pale Ale/i.test(s.name))||db.style[0],e=ultimaCriada()?.equip||db.equip[0],r={id:uid(),criada:Date.now(),name:nome,brewer:db.opts.brewer||'',date:hoje(),folder:abaR||'',type:'grao',style:clone(st||{}),equip:clone(e||{batch:20,boilTime:60,eff:70}),mash:clone(db.mash.find(m=>/67|Medium Body, No/i.test(m.name))||db.mash[0]||{name:'',steps:[]}),ingredients:[],carb:{...clone(db.carb[0]||{type:'priming',temp:20,rate:100}),vols:2.4},age:clone(db.age[0]||{stages:[]}),measured:{},log:[],notes:'',aguaAuto:true};abre('receita/'+r.id,r);location.hash='receita/'+r.id}
+async function importar(){if(guias.some(sujo))return toast('Salve ou feche as guias com alterações antes de importar');try{await gravarJa();const x=await D.importarBeerSmith(db),n=Object.values(x).reduce((a,b)=>a+b,0);db.opts.importado=true;salvar('opts');desenhar();toast(n?`${n} itens importados, incluindo ${x.recipes||0} receitas`:'Nada novo para importar')}catch(e){toast('Falha ao importar: '+e.message)}}
 function ajustar(t){const c=C.recalc(R,opt());mctx={o:{v:t==='og'?c.og:c.ibu},ok(){const v=mctx.o.v;if(!(t==='og'?v>1&&v<1.3:v>=0&&v<500))return toast('Valor inválido');if(!(t==='og'?c.og>1:c.ibu>0))return toast(t==='og'?'Adicione fermentáveis primeiro':'Adicione lúpulos primeiro');if(t==='ibu'&&v===0)return toast('Informe um valor maior que zero');marca();troca(t==='og'?C.adjustOG(R,v,opt()):C.adjustIBU(R,v,opt()));fechar();mudou()}};modal(t==='og'?'Ajustar OG':'Ajustar amargor',`<p>As quantidades de ${t==='og'?'fermentáveis':'lúpulo (exceto dry hop)'} serão ajustadas na mesma proporção.</p><div class="campos">${campo(t==='og'?'OG desejada':'IBU desejado','v',t==='og'?'sg':'n',mctx.o.v,'m')}</div>`,'Ajustar')}
 const A={
- nova:novaReceita,abrir:(d)=>location.hash='receita/'+d.id,importar,naoImportar(){db.opts.importado=true;salvar('opts');desenhar()},
+ nova(){pedeNome('Nova receita','Criar','',novaReceita)},abrir:(d)=>location.hash='receita/'+d.id,importar,naoImportar(){db.opts.importado=true;salvar('opts');desenhar()},
  renomearRec(d){
   const id=d.id||[...selR][0],r=db.recipes.find(x=>x.id===id);if(!r)return;
-  mctx={ok(){const v=$('#nomeRec').value.replace(/\s+/g,' ').trim();if(!v)return toast('Dê um nome à receita');fechar();selR.clear();if(v===r.name)return desenhar();r.name=v;salvar('recipes');desenhar();toast('Receita renomeada')}};
-  modal('Renomear receita',`<label class="f"><span>Nome da receita</span><input id="nomeRec" maxlength="120" value="${esc(r.name)}"></label>`,'Renomear');
+  pedeNome('Renomear receita','Renomear',r.name,v=>{selR.clear();if(v===r.name)return desenhar();r.name=v;salvar('recipes');desenhar();toast('Receita renomeada')});
  },
- duplicar(d){const r=clone(db.recipes.find(x=>x.id===d.id));r.id=uid();r.name+=' (cópia)';r.date=hoje();r.measured={};r.log=[];db.recipes.push(r);salvar('recipes');desenhar();toast('Receita duplicada')},
+ duplicar(d){const r=clone(db.recipes.find(x=>x.id===d.id));r.id=uid();r.criada=Date.now();r.name+=' (cópia)';r.date=hoje();r.measured={};r.log=[];db.recipes.push(r);salvar('recipes');desenhar();toast('Receita duplicada')},
  excluir(d){const r=db.recipes.find(x=>x.id===d.id);pergunta('Excluir receita',`Excluir “${esc(r.name)}”? Não dá para desfazer.`,'Excluir',()=>{selR.delete(d.id);db.recipes=db.recipes.filter(x=>x.id!==d.id);salvar('recipes');desenhar()})},
  aguaBrassagem,abaRec(d){abaR=d.v??null;selR.clear();desenhar()},novaAba(){criaAba([])},
  selRec(d){selR.has(d.id)?selR.delete(d.id):selR.add(d.id);desenhar()},limparSel(){selR.clear();desenhar()},
@@ -320,21 +356,24 @@ const A={
   marca();R.ingredients.push(x);mudou();toast(x.name+' adicionado')},
  tirar(d){muda(()=>R.ingredients.splice(+d.i,1))},editarIng(d){const i=+d.i,x=R.ingredients[i];editor(x.kind,clone(x),o=>muda(()=>R.ingredients[i]=o),null,'Aplicar')},
  editarPerfil(d){editor(d.c,clone(R[d.c]),o=>muda(()=>R[d.c]=o),null,'Aplicar')},
- novoItem(d){const b={grain:{kind:'grain',type:'grao',use:'mostura',yield:78,color:3,amount:1000},hop:{kind:'hop',type:'ambos',form:'pellet',use:'fervura',alpha:8,hsi:35,amount:20,time:60,wpTemp:90},yeast:{kind:'yeast',type:'ale',form:'seca',amount:1,cells:200,attMin:75,attMax:80,tempMin:18,tempMax:22},misc:{kind:'misc',type:'outro',use:'fervura',unit:'g',amount:1,time:10,timeUnit:'min'},water:{kind:'water',ph:7,amount:30,ca:0,mg:0,na:0,so4:0,cl:0,hco3:0},equip:{batch:20,eff:70,boilTime:60,boilOff:3,trub:2,coolPct:4,fermLoss:1,topUp:0,topUpKettle:0,hopUtil:100,altitude:0,wpTime:0,wpCarry:true,tunVol:36,tunMass:4000,tunHeat:.12,deadspace:0,tunAddition:0,calcBoil:true},mash:{grainTemp:22,tunTemp:22,spargeTemp:76,deadWater:0,adjEquip:true,steps:[{name:'Sacarificação',type:'infusao',temp:67,time:60,rise:10,water:15}]},carb:{type:'priming',temp:20,rate:100,primer:'Açúcar'}}[d.c];editor(d.c,{...clone(b),id:uid(),name:''},o=>{db[d.c].push(o);salvar(d.c);desenhar()})},
- editarItem(d){const k=d.c,x=db[k].find(i=>i.id===d.id);if(k==='style')return modal(x.name,`<p style="white-space:pre-wrap">${esc(x.notes||'Sem descrição.')}</p>`,'');editor(k,clone(x),o=>{delete o.seed;db[k]=db[k].map(i=>i.id===o.id?o:i);salvar(k);desenhar()},()=>{db[k]=db[k].filter(i=>i.id!==d.id);salvar(k);desenhar()})},
- mExcluir(){const f=mctx.exc,n=mctx.o.name;pergunta('Excluir item',`Excluir “${esc(n)}”?`,'Excluir',f)},mEtapa(){mctx.o.steps.push({name:'Etapa',type:'temperatura',temp:72,time:15,rise:10,water:0});mctx.re()},mTiraEtapa(d){mctx.o.steps.splice(+d.i,1);mctx.re()},
+ novoItem(d){const b={grain:{kind:'grain',type:'grao',use:'mostura',yield:78,color:3,amount:1000},hop:{kind:'hop',type:'ambos',form:'pellet',use:'fervura',alpha:8,hsi:35,amount:20,time:60,wpTemp:90},yeast:{kind:'yeast',type:'ale',form:'seca',amount:1,cells:200,attMin:75,attMax:80,tempMin:18,tempMax:22},misc:{kind:'misc',type:'outro',use:'fervura',unit:'g',amount:1,time:10,timeUnit:'min'},water:{kind:'water',ph:7,amount:30,ca:0,mg:0,na:0,so4:0,cl:0,hco3:0},equip:{batch:20,eff:70,boilTime:60,boilOff:3,trub:2,coolPct:4,fermLoss:1,topUp:0,topUpKettle:0,hopUtil:100,altitude:0,wpTime:0,wpCarry:true,tunVol:36,tunMass:4000,tunHeat:.12,deadspace:0,tunAddition:0,calcBoil:true},mash:{grainTemp:22,tunTemp:22,spargeTemp:76,deadWater:0,adjEquip:true,steps:[{name:'Sacarificação',type:'infusao',temp:67,time:60,rise:10,water:15}]},carb:{type:'priming',temp:20,rate:100,primer:'Açúcar'}}[d.c];const x={...clone(b),id:uid(),name:''},r='item/'+d.c+'/'+x.id;abre(r,x);location.hash=r;setTimeout(()=>$('#main [data-b=name]')?.focus(),60)},
+ editarItem(d){const k=d.c,x=db[k].find(i=>i.id===d.id);if(k==='style')return modal(x.name,`<p style="white-space:pre-wrap">${esc(x.notes||'Sem descrição.')}</p>`,'');location.hash='item/'+k+'/'+x.id},
+ excluirItem(){const d=aqui(),k=d.c;pergunta('Excluir item',`Excluir “${esc(titulo(d))}”? Não dá para desfazer.`,'Excluir',()=>{db[k]=db[k].filter(i=>i.id!==d.id);guias=guias.filter(x=>x!==d);salvar(k);location.hash='db/'+k;toast('Item excluído')})},
+ irGuia(d){location.hash=d.r},fechaGuia(d){fechaGuia(d.r)},
+ mExcluir(){const f=mctx.exc,n=mctx.o.name;pergunta('Excluir item',`Excluir “${esc(n)}”?`,'Excluir',f)},mEtapa(){(mctx?.o||aqui().obj).steps.push({name:'Etapa',type:'temperatura',temp:72,time:15,rise:10,water:0});mctx?mctx.re():desenhar()},mTiraEtapa(d){(mctx?.o||aqui().obj).steps.splice(+d.i,1);mctx?mctx.re():desenhar()},
  etapa(){muda(()=>R.mash.steps.push({name:'Etapa',type:R.mash.steps.length?'temperatura':'infusao',temp:R.mash.steps.length?76:67,time:R.mash.steps.length?10:60,rise:10,water:R.mash.steps.length?0:Math.round(C.volumes(R,opt()).mashW*30)/10}))},tirarEtapa(d){muda(()=>R.mash.steps.splice(+d.i,1))},
  agua100(){muda(()=>{R.aguaAuto=false;const v=C.volumes(R,opt()),k=(v.totalMash-v.tunAdd)/v.infusions;if(k>0&&Number.isFinite(k))R.mash.steps.forEach(s=>{if(s.type==='infusao')s.water*=k})})},
  casarAgua(){const a=aguaR(),alvo=db.water.find(w=>w.id===R.alvoAgua);if(alvo)muda(()=>R.salts=C.matchWater(a.base,alvo,a.L,R.semGiz?['chalk']:[]))},
- leitura(){muda(()=>R.log.push({date:hoje(),sg:null,temp:null}))},tirarLeitura(d){muda(()=>R.log.splice(+d.i,1))},padroes(){for(const k in C.DEFAULTS)delete db.opts[k];desenhar();toast('Valores padrão de volta. Clique em Salvar para gravar')},
- salvarEd,naoSalvar(){mctx?.nao?.()},
+ leitura(){muda(()=>R.log.push({date:hoje(),sg:null,temp:null}))},tirarLeitura(d){muda(()=>R.log.splice(+d.i,1))},padroes(){for(const k in C.DEFAULTS)delete aqui().obj[k];desenhar();toast(sujo(aqui())?'Valores padrão de volta. Clique em Salvar para gravar':'Já estão nos valores padrão')},
+ salvarEd(){salvarEd()},naoSalvar(){mctx?.nao?.()},
 };
 document.addEventListener('click',e=>{if(e.target.id==='modal')return fechar();const b=e.target.closest('[data-a]');if(!b)return;if(b.tagName==='TR'&&e.target.closest('a'))return;e.stopPropagation();A[b.dataset.a]?.(b.dataset)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').innerHTML)fechar();
   if(e.key==='Enter'){if(e.target.matches('tr[data-a]'))A[e.target.dataset.a](e.target.dataset);else if(e.target.matches('#modal input:not([type=search],[data-b])')&&$('#modal .pri'))$('#modal .pri').click();
     else if(e.target.matches('input[data-b]'))e.target.blur()} // Enter só confirma o campo; quem salva é o botão
-  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();if(ed&&!mctx)salvarEd()}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();if(!mctx)salvarEd()}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&R&&!e.target.matches('input,textarea')){e.preventDefault();A.desfazer()}});
+document.addEventListener('auxclick',e=>{const g=e.button===1&&e.target.closest?.('.guia');if(g){e.preventDefault();fechaGuia(g.dataset.g)}});
 /* arrastar receitas até uma aba */
 const alvoAba=e=>movendo.length&&e.target.closest?.('.abas [data-v],.abas .mais'),limpaAlvo=()=>document.querySelectorAll('.abas .alvo').forEach(x=>x.classList.remove('alvo'));
 document.addEventListener('dragstart',e=>{const t=e.target.closest?.('tr[draggable]');movendo=[];if(!t)return;movendo=selR.has(t.dataset.id)?[...selR]:[t.dataset.id];e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',movendo.length+' receita(s)')});
@@ -345,7 +384,7 @@ document.addEventListener('focusin',e=>{if(e.target.matches('input[data-u]'))set
 document.addEventListener('input',e=>{const t=e.target;
   if(t.id==='busca'){filtro=t.value;const r=rota();if(!r.startsWith('db/'))selR.clear();$('#lista').innerHTML=r.startsWith('db/')?tLista(r.slice(3)):listaRec();return}
   if(t.id==='mbusca'){mctx.q=t.value;$('#mlista').innerHTML=mLista();return}
-  if(ed&&['r','opts'].includes(t.dataset.o)&&$('#bSalvar')){$('#bSalvar').disabled=false;$('#aviso').hidden=false}
+  if(['r','i','opts'].includes(t.dataset.o)&&$('#bSalvar')){$('#bSalvar').disabled=false;$('#aviso').hidden=false;$('#guias .on')?.classList.add('sujo')}
   if(!t.dataset.b||!t.dataset.u)return;const v=ler(t);if(v===undefined)return;
   if(t.dataset.o==='t'){set(ferr,t.dataset.b,v);const x=T.find(x=>x[0]===t.dataset.b.split('.')[0]);$(`[data-res="${x[0]}"]`).innerHTML=resF(x)}
   else if(t.dataset.o==='m'&&mctx?.agua){mctx.o[t.dataset.b]=v;$('#aguaRes').innerHTML=resAgua()}
@@ -354,12 +393,13 @@ document.addEventListener('input',e=>{const t=e.target;
     q.ingredients.forEach((x,i)=>{const a=$(`[data-calc="ibu${i}"]`),b=$(`[data-calc="pct${i}"]`);if(a)a.textContent=nf(c.hops[i],1)+' IBU';if(b)b.textContent=nf(c.grainTotal?x.amount/c.grainTotal*100:0,1)+'%'});const k=$('[data-calc=total]');if(k)k.textContent=nf(c.grainTotal/1000,2)+' kg';const z=$('[data-calc=carb]');if(z)z.innerHTML=txtCarb(c);R=o}
 });
 document.addEventListener('change',async e=>{const t=e.target;
-  if(t.id==='arq'){const f=t.files[0];if(!f)return;try{const b=await f.arrayBuffer();const x=f.name.toLowerCase().endsWith('.json')?JSON.parse(new TextDecoder().decode(b)):importFile(new TextDecoder('windows-1252').decode(b));const L=(Array.isArray(x.recipes)?x.recipes:[]).filter(r=>r&&r.name&&r.equip&&Array.isArray(r.ingredients));let n=L.length;L.forEach(r=>{r.id=uid();r.mash??={steps:[]};r.mash.steps??=[];db.recipes.push(r)});if(n)salvar('recipes');for(const k of Object.keys(COLS)){const a=Array.isArray(x[k])?x[k].filter(i=>i?.name):[];if(a.length){db[k].push(...a.map(i=>({...i,id:uid()})));salvar(k);n+=a.length}}desenhar();toast(n?n+' itens adicionados':'O arquivo não tem itens reconhecidos')}catch(err){toast('Não consegui ler o arquivo')}return}
+  if(t.id==='arq'){const f=t.files[0];if(!f)return;try{const b=await f.arrayBuffer();const x=f.name.toLowerCase().endsWith('.json')?JSON.parse(new TextDecoder().decode(b)):importFile(new TextDecoder('windows-1252').decode(b));const L=(Array.isArray(x.recipes)?x.recipes:[]).filter(r=>r&&r.name&&r.equip&&Array.isArray(r.ingredients));let n=L.length;L.forEach(r=>{r.id=uid();delete r.criada;r.mash??={steps:[]};r.mash.steps??=[];db.recipes.push(r)});if(n)salvar('recipes');for(const k of Object.keys(COLS)){const a=Array.isArray(x[k])?x[k].filter(i=>i?.name):[];if(a.length){db[k].push(...a.map(i=>({...i,id:uid()})));salvar(k);n+=a.length}}desenhar();toast(n?n+' itens adicionados':'O arquivo não tem itens reconhecidos')}catch(err){toast('Não consegui ler o arquivo')}return}
   if(!t.dataset.b)return;let v=ler(t);
   if(v===undefined){toast('Número inválido: '+t.value);t.focus();return}
   const o=raiz(t),b=t.dataset.b;if(get(o,b)===v)return;
   if(t.dataset.o==='t')return;if(t.dataset.o==='m'){set(o,b,v);if(/steps\.\d+\.type/.test(b))mctx.re();return}
-  if(t.dataset.o==='opts'){v===null?delete db.opts[b]:db.opts[b]=v;depois(desenhar);return}
+  if(t.dataset.o==='opts'){v===null?delete o[b]:o[b]=v;depois(desenhar);return}
+  if(t.dataset.o==='i'){set(o,b,v);depois(desenhar);return}
   // valores vazios só são aceitos em medições; negativos não fazem sentido fora da altitude
   if(v===null&&!/^(measured|log)\./.test(b))v=0;if(typeof v==='number'&&v<0&&!/altitude|temp/i.test(b)){toast('O valor não pode ser negativo');setTimeout(desenhar);return}
   const rid=R.id;marca();set(R,b,v);if(/^mash\.steps\.\d+\.water$/.test(b))R.aguaAuto=false;aguaAuto();notaAgua();depois(()=>{if(R?.id===rid)desenhar()});
