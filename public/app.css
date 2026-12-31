@@ -82,3 +82,34 @@ table.receitas{display:grid;grid-template-columns:auto fit-content(300px) fit-co
 .etapa{margin-bottom:6px}.etapa>input{flex:2 1 170px;width:auto}.etapa>select{flex:1 1 170px;width:auto}.etapa>.un{flex:0 0 112px}.bar>.qtd{flex:0 0 130px}
 .bar.fixa .nome{field-sizing:content;flex:1 1 auto;width:auto;min-width:200px;max-width:100%}
 .campos .dupla:has(>input[data-b=name]){grid-column:1/-1}
+/* ---------- celular ---------- */
+#topo,#veu,button.cel{display:none}.extras{display:contents}
+@media(max-width:640px){
+body{flex-direction:column;height:100dvh;background:#0d0d0f;-webkit-text-size-adjust:100%}
+input,select,textarea,.ing input,.ing select{font-size:16px;padding:8px 9px}.un input{padding-right:44px}button,.btn{padding:9px 13px}button.x{padding:9px}input[type=checkbox]{width:22px;height:22px}
+#topo{display:flex;align-items:center;gap:6px;flex:none;background:#0d0d0f;color:#fff6e8;padding:env(safe-area-inset-top) 12px 0 4px;border-bottom:3px solid #94501f}#topo b{font:700 18px/1.2 "Snell Roundhand","Segoe Script","Brush Script MT",cursive;padding:10px 0}#topo button{border:0;background:none;color:inherit;padding:10px 12px}#topo svg{display:block;width:22px;height:22px;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+nav{position:fixed;inset:0 auto 0 0;z-index:7;width:min(270px,82vw);height:auto;padding:calc(14px + env(safe-area-inset-top)) 10px calc(14px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));transform:translateX(-105%);visibility:hidden;transition:transform .2s,visibility .2s}nav a{padding:11px 12px;font-size:16px}nav .logo b{font-family:"Snell Roundhand","Segoe Script","Brush Script MT",cursive}
+.menu nav{transform:none;visibility:visible}.menu #veu{display:block;position:fixed;inset:0;z-index:6;background:#0008}
+#col{height:auto;min-height:0;background:var(--bg)}main,.bar.fixa+*{scroll-margin:0}main{padding:12px 12px calc(40px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+#guias{padding:5px 8px 0}.guia{flex:0 0 auto;max-width:190px}.guia .ir{padding:5px 0 5px 10px}
+.bar.fixa{top:-12px;margin:-12px -12px 6px;padding:10px 12px 8px}.bar.fixa .nome{flex:1 1 0;min-width:0;order:-2;font-size:19px}.rec{grid-template-columns:minmax(0,1fr)}.rec:not(.t-receita)>.side{display:none}.bar.fixa h1{order:-2;flex:1 1 0;min-width:0;overflow-wrap:anywhere}.bar.fixa>.sp,.bar.fixa .pendente{display:none}.bar.fixa #bSalvar{order:-1}
+.extras{display:flex;gap:6px;width:100%;overflow-x:auto;scrollbar-width:none}.extras button{flex:none;padding:7px 11px;font-size:13px}
+.bar input[type=search]{width:auto;flex:1 1 150px;order:3}.bar:has(>#busca) .sp{flex:1}.bar:has(>#busca) #busca{flex:1 1 100%}
+.card{padding:12px}.duas,.fer{grid-template-columns:minmax(0,1fr)}.campos{grid-template-columns:repeat(2,minmax(0,1fr))}.campos .chk{grid-column:1/-1;padding-top:4px}.tabs{margin:0 -12px 12px;padding:0 6px;scrollbar-width:none}.tabs button{padding:10px 11px}
+.campos label>span{min-height:0}.campos label:not(.chk){display:flex;flex-direction:column;justify-content:flex-end}
+/* painel da receita: resumo compacto */
+.side{margin:0;padding:10px 12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 16px}.side>.copo,.side>.kv,.side>hr{grid-column:1/-1}.side .st{padding:4px 0}.side .st b{font-size:15px}.side .st small,.side .st .l span{font-size:12px}.side .kv{font-size:12px;grid-template-columns:1fr auto 1fr auto;gap:3px 10px}.side .kv span:nth-child(4n+3){padding-left:4px}
+/* lista de receitas em cartões */
+table.receitas,.receitas tbody{display:block}.receitas thead,.receitas td:nth-child(n+10){display:none}.receitas tr{display:flex;flex-wrap:wrap;gap:2px 12px;padding:10px 0 10px 38px;position:relative}.receitas tr.go{grid-template-columns:none}
+.receitas td{padding:0;font-size:13px;color:var(--soft)}.receitas td:first-child{position:absolute;left:0;top:50%;transform:translateY(-50%);padding:0}.receitas td:nth-child(2){flex:1 1 100%;font-size:16px;color:var(--ink)}.receitas td:nth-child(3){flex:1 1 100%}.receitas td:nth-child(4),.receitas td:nth-child(5){display:none}.receitas td:nth-child(6)::before{content:'OG '}.receitas td:nth-child(7)::after{content:' IBU'}.receitas td:nth-child(9)::after{content:' ABV'}
+button.cel{display:inline-block}.abas{padding:0 4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.abas>div{flex-wrap:nowrap}.abas button{flex:none;max-width:200px}
+/* cadastros e escolhas em cartões: o nome em cima, o resto embaixo */
+#lista table:not(.receitas) thead,#mlista thead{display:none}#lista table:not(.receitas) tbody,#mlista tbody,#lista table:not(.receitas),#mlista table{display:block}#lista table:not(.receitas) tr,#mlista tr{display:flex;flex-wrap:wrap;gap:2px 12px;padding:10px 2px;border-bottom:1px solid var(--line)}#lista table:not(.receitas) td,#mlista td{border:0;padding:0;font-size:13px;color:var(--soft);text-align:left}#lista table:not(.receitas) td:first-child,#mlista td:first-child{flex:1 1 100%;font-size:16px;color:var(--ink)}#lista table:not(.receitas) td.num:not(:first-child)::before,#mlista td.num:not(:first-child)::before{content:attr(data-r) ' '}
+/* ingredientes e etapas da mostura */
+table.ing,.ing tbody{display:block}.ing thead{display:none}.ing tr{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px 8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.ing tr:last-child{border-bottom:0}.ing td{border:0;padding:0;min-width:0}.ing .nm{min-width:0;grid-column:1/9}.ing .nm button{font-size:16px;padding:0}.ing td:empty{display:none}
+.ing:not(.mos) td:nth-child(5){grid-column:9/12;grid-row:1}.ing td:last-child{grid-column:12/13;grid-row:1;justify-self:end}.ing td:last-child .x{padding:8px 4px}.ing:not(.mos) td:nth-child(2){grid-column:1/5;display:flex;align-items:center;gap:4px}.ing:not(.mos) td:nth-child(3){grid-column:5/9}.ing:not(.mos) td:nth-child(4){grid-column:9/13;display:flex;align-items:center;gap:4px}.ing input.a,.ing input.t,.ing select{width:100%;min-width:0}
+.mos .nm{grid-column:1/12}.mos td:nth-child(2){grid-column:1/13}.mos td:nth-child(3){grid-column:1/4}.mos td:nth-child(4){grid-column:4/7}.mos td:nth-child(5){grid-column:7/10}.mos td:nth-child(6){grid-column:10/13}.mos td:nth-child(7){grid-column:1/13}.mos td[data-r]::before{content:attr(data-r);display:block;font-size:11px;color:var(--soft);margin-bottom:2px;white-space:nowrap}
+.etapa{border-bottom:1px solid var(--line);padding-bottom:10px}.etapa>input,.etapa>select{flex:1 1 40%}.etapa>.un{flex:1 1 26%}
+#modal{padding:calc(8px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom));z-index:8}.dlg{max-height:100%}.dlg header,.dlg footer{padding:10px 14px}.dlg footer{flex-wrap:wrap}.dlg .corpo{padding:12px 14px}
+#toast{bottom:calc(20px + env(safe-area-inset-bottom));width:max-content;max-width:90vw;text-align:center}
+}

@@ -6,6 +6,13 @@ Programa local para criar receitas e planejar brassagens, com interface em portu
 Na primeira vez, clique em **Importar meus dados** para trazer receitas e ingredientes de `Documentos\BeerSmith3`. A importação só lê esses arquivos.
 Os dados ficam em `dados\` (com cópia `.bak` da versão anterior). Para fazer backup, copie essa pasta; ela não vai para o Git.
 
+## No iPhone
+
+A mesma interface funciona no Safari: abra o endereço publicado pelo GitHub Pages, toque em **Compartilhar → Adicionar à Tela de Início** e use como um app, até sem internet.
+Tudo fica guardado só no aparelho. Para levar as receitas do computador, use *Opções → Salvar Cópia de Tudo* e abra o arquivo no iPhone, em *Opções → Abrir Arquivo*; isso **substitui** o que estiver lá. Faça o mesmo no sentido contrário para guardar uma cópia. Não há sincronização automática.
+
+A publicação é feita por `.github/workflows/iphone.yml` a cada envio à branch `main` (em *Settings → Pages*, a origem precisa ser **GitHub Actions**). A cada versão, atualize também `VERSAO` em `public/sw.js`; os testes conferem.
+
 ## Desenvolver
 
 | Pasta | Conteúdo |
