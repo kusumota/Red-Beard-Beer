@@ -1,0 +1,6 @@
+# receitas e ingredientes do usuário
+dados/
+# atalho com caminho deste computador
+*.lnk
+node_modules/
+*.tmp*
