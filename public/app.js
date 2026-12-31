@@ -146,7 +146,7 @@ addEventListener('hashchange',()=>{
   atual=location.hash.slice(1)||'receitas';filtro='';selR.clear();const d=abre(atual);undo=d?.undo||[];tab=d?.tab||'receita';desenhar();$('#main').scrollTop=d?.sc||0;
 });
 /* ---------- telas ---------- */
-const copo=(srm)=>`<svg viewBox="0 0 46 58" role="img" aria-label="Cor da cerveja"><path d="M6 12h34l-5 43H11z" fill="${C.srmHex(srm)}" stroke="var(--line)"/><path d="M5 12c-2-6 4-9 8-7 3-5 12-5 15 0 6-3 14 1 13 7z" fill="#fff8ea" stroke="#d9c9a8"/></svg>`;
+const copo=(srm)=>`<svg viewBox="0 0 46 58" role="img" aria-label="Cor da cerveja"><path d="M6 12h34l-5 43H11z" fill="${C.srmHex(srm)}" stroke="var(--soft)"/><path d="M11 16h4l3 36h-3.5z" fill="#fff" opacity=".13"/><path d="M5 12c-2-6 4-9 8-7 3-5 12-5 15 0 6-3 14 1 13 7z" fill="#fff8ea" stroke="#d9c9a8"/></svg>`;
 /* abas da lista: null = todas, '' = sem aba, texto = aba criada pelo usuário (campo folder da receita, o mesmo das pastas do BeerSmith) */
 let abaR=null;const selR=new Set;
 const abaDe=r=>String(r.folder??'').split('/').map(x=>x.trim()).filter(Boolean).join(' › ');

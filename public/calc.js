@@ -134,10 +134,11 @@ export function color(r){
   return mcu>0?1.4922*Math.pow(mcu,.6859):0;
 }
 export const srm2ebc=s=>s*1.97;
-export function srmHex(s){ // aproximação contínua da cor aparente
-  s=clamp(s,0,50);
-  const ch=[Math.min(255,272.098-5.80255*s+.0453*s*s),s>35?0:241.975-13.314*s+.1881*s*s,s>27?2:179.3-28.7*s+1.394*s*s-.0212*s**3];
-  return '#'+ch.map(x=>Math.round(clamp(x,0,255)).toString(16).padStart(2,'0')).join('');
+// cor aparente no copo: dourado nas claras, cobre, marrom e quase preto acima de 30 SRM
+const TONS=[[0,0xfff3b8],[2,0xffdb85],[4,0xf9c35a],[6,0xefab3c],[8,0xe39a33],[10,0xd68a30],[13,0xc2722f],[17,0x9f552c],[20,0x7b412a],[24,0x492726],[27,0x342221],[30,0x221816],[40,0x150f0e]];
+export function srmHex(s){
+  s=clamp(+s||0,0,40);const i=Math.max(1,TONS.findIndex(t=>s<=t[0])),[a,x]=TONS[i-1],[b,y]=TONS[i],k=(s-a)/(b-a);
+  return '#'+[16,8,0].map(d=>Math.round((x>>d&255)*(1-k)+(y>>d&255)*k).toString(16).padStart(2,'0')).join('');
 }
 
 /* ---------- amargor ---------- */

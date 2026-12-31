@@ -1,7 +1,7 @@
 // Red Beard Beer: janela que mostra public\index.html com o WebView2 do Windows e lê/grava os arquivos em dados\.
 // Não abre porta nem servidor: os arquivos são entregues à página dentro do próprio processo.
 using System;using System.Collections.Generic;using System.Diagnostics;using System.Drawing;using System.IO;using System.Reflection;using System.Runtime.CompilerServices;using System.Runtime.InteropServices;using System.Security.Cryptography;using System.Text;using System.Threading;using System.Windows.Forms;using Microsoft.Web.WebView2.Core;using Microsoft.Web.WebView2.WinForms;
-[assembly:AssemblyTitle("Red Beard Beer")][assembly:AssemblyProduct("Red Beard Beer")][assembly:AssemblyVersion("1.10.1.0")]
+[assembly:AssemblyTitle("Red Beard Beer")][assembly:AssemblyProduct("Red Beard Beer")][assembly:AssemblyVersion("1.10.2.0")]
 static class Principal{
   public static string Raiz,Dados,Navegador;
   [DllImport("user32.dll")]static extern bool SetForegroundWindow(IntPtr h);
