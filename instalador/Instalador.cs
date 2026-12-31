@@ -6,9 +6,9 @@
 // Opções: /silencioso  /pasta:<destino>  /trazer:<pasta dados>  /apagardados
 // Testes: /teste:<pasta> (atalhos, dados e registro separados)  /simularadmin (segundo processo sem pedir autorização)
 using System;using System.Collections.Generic;using System.Diagnostics;using System.Drawing;using System.IO;using System.IO.Compression;using System.Reflection;using System.Security.Principal;using System.Threading;using System.Windows.Forms;using Microsoft.Win32;
-[assembly:AssemblyTitle("Instalador do Red Beard Beer")][assembly:AssemblyProduct("Red Beard Beer")][assembly:AssemblyVersion("1.2.0.0")]
+[assembly:AssemblyTitle("Instalador do Red Beard Beer")][assembly:AssemblyProduct("Red Beard Beer")][assembly:AssemblyVersion("1.3.1.0")]
 static class Local{
-  public const string Nome="Red Beard Beer",Versao="1.2.0";
+  public const string Nome="Red Beard Beer",Versao="1.3.1";
   public static string Teste,Dir;public static bool Simular;
   static string Pasta(Environment.SpecialFolder f){return Environment.GetFolderPath(f);}
   public static string Padrao{get{return Path.Combine(Pasta(Environment.SpecialFolder.ProgramFiles),Nome);}}

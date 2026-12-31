@@ -1,7 +1,7 @@
 // Red Beard Beer: janela que mostra public\index.html com o WebView2 do Windows e lê/grava os arquivos em dados\.
 // Não abre porta nem servidor: os arquivos são entregues à página dentro do próprio processo.
 using System;using System.Collections.Generic;using System.Diagnostics;using System.Drawing;using System.IO;using System.Reflection;using System.Runtime.CompilerServices;using System.Runtime.InteropServices;using System.Security.Cryptography;using System.Text;using System.Threading;using System.Windows.Forms;using Microsoft.Web.WebView2.Core;using Microsoft.Web.WebView2.WinForms;
-[assembly:AssemblyTitle("Red Beard Beer")][assembly:AssemblyProduct("Red Beard Beer")][assembly:AssemblyVersion("1.1.0.0")]
+[assembly:AssemblyTitle("Red Beard Beer")][assembly:AssemblyProduct("Red Beard Beer")][assembly:AssemblyVersion("1.3.1.0")]
 static class Principal{
   public static string Raiz,Dados,Navegador;
   [DllImport("user32.dll")]static extern bool SetForegroundWindow(IntPtr h);
@@ -40,7 +40,7 @@ class Janela:Form{
     AutoScaleMode=AutoScaleMode.Dpi;AutoScaleDimensions=new SizeF(96,96);
     Text="Red Beard Beer";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);BackColor=Color.FromArgb(13,13,15);
     float k;using(var g=CreateGraphics())k=g.DpiX/96f;var area=Screen.PrimaryScreen.WorkingArea;
-    AutoScaleMode=AutoScaleMode.None;Size=new Size(Math.Min((int)(1380*k),area.Width),Math.Min((int)(880*k),area.Height));MinimumSize=new Size((int)(700*k),(int)(480*k));StartPosition=FormStartPosition.CenterScreen;
+    AutoScaleMode=AutoScaleMode.None;Size=new Size(Math.Min((int)(1380*k),area.Width),Math.Min((int)(880*k),area.Height));MinimumSize=new Size((int)(700*k),(int)(480*k));StartPosition=FormStartPosition.CenterScreen;WindowState=FormWindowState.Maximized;
     web.Dock=DockStyle.Fill;web.DefaultBackgroundColor=BackColor;Controls.Add(web);
     limite.Tick+=delegate{limite.Stop();podeFechar=true;Close();};Load+=delegate{Iniciar();};FormClosing+=Fechando;
   }

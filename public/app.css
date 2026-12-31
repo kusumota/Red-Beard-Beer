@@ -60,3 +60,4 @@ nav .logo b{align-self:stretch;margin:-8px -10px 0;padding:9px 4px 7px;text-alig
 .agua3{display:flex;gap:10px;flex-wrap:wrap}.agua3>div{flex:1;min-width:140px;background:var(--ac2);border-radius:8px;padding:10px 14px}.agua3 small{display:block}.agua3 b{font-size:22px;font-variant-numeric:tabular-nums}
 #aguaRes p{margin:8px 0 0}
 textarea{field-sizing:content;max-height:440px}
+button.perigo{color:var(--bad);border-color:var(--bad)}button.perigo:hover{background:var(--bad);color:var(--card)}

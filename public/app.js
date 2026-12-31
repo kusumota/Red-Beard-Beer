@@ -95,7 +95,7 @@ function listaRec(){
   const N=abas();if(abaR&&!N.includes(abaR)||abaR===''&&!N.length)abaR=null;
   const T=achaRec(),L=abaR===null?T:T.filter(r=>abaDe(r)===abaR);
   const b=(v,n)=>`<button role="tab" aria-selected="${v===abaR}" class="${v===abaR?'on':''}" data-a="abaRec" data-k="aba${v===null?'*':':'+esc(v)}"${v===null?'':` data-v="${esc(v)}"`}>${esc(n)} <small>${v===null?T.length:T.filter(r=>abaDe(r)===v).length}</small></button>`;
-  const acoes=selR.size?`<div class="bar acoes"><b>${selR.size} selecionada${selR.size>1?'s':''}</b><button class="pri" data-a="moverRec">Mover para…</button><button data-a="limparSel">Limpar seleção</button></div>`:abaR?`<div class="bar acoes"><button data-a="renomearAba">Renomear aba</button><button data-a="excluirAba">Excluir aba</button></div>`:'';
+  const acoes=selR.size?`<div class="bar acoes"><b>${selR.size} selecionada${selR.size>1?'s':''}</b><button class="pri" data-a="moverRec">Mover para…</button><button data-a="limparSel">Limpar seleção</button><span class="sp"></span><button class="perigo" data-a="excluirSel">Excluir selecionada${selR.size>1?'s':''}</button></div>`:abaR?`<div class="bar acoes"><button data-a="renomearAba">Renomear aba</button><button data-a="excluirAba">Excluir aba</button></div>`:'';
   return`<div class="abas"><div role="tablist" aria-label="Abas de receitas">${b(null,'Todas')}${N.map(a=>b(a,a)).join('')}${N.length?b('','Sem aba'):''}</div><button class="mais" data-a="novaAba" data-k="aba+" title="Criar uma aba">+ Nova aba</button></div><div class="card wrap">${acoes}${L.length?tReceitas(L):`<p class="vazio">${filtro?'Nenhuma receita encontrada nesta aba.':abaR?'Esta aba está vazia. Arraste receitas até ela ou use o botão Mover.':abaR===''?'Todas as receitas já estão em alguma aba.':'Nenhuma receita aqui. Crie uma nova ou importe seus dados.'}</p>`}</div>`;
 }
 const moveRec=(ids,v)=>{const n=db.recipes.filter(r=>ids.includes(r.id)&&abaDe(r)!==v);n.forEach(r=>r.folder=v);if(n.length)db.opts.abas=[...new Set([...abas(),...(v?[v]:[])])];selR.clear();if(n.length){salvar('recipes');salvar('opts')}desenhar();toast(n.length?`${n.length} receita${n.length>1?'s movidas':' movida'} para “${v||'Sem aba'}”`:'Já está nessa aba')};
@@ -262,6 +262,10 @@ const A={
  aguaBrassagem,abaRec(d){abaR=d.v??null;selR.clear();desenhar()},novaAba(){criaAba([])},
  selRec(d){selR.has(d.id)?selR.delete(d.id):selR.add(d.id);desenhar()},limparSel(){selR.clear();desenhar()},
  selTudo(){const L=achaRec().filter(r=>abaR===null||abaDe(r)===abaR),t=L.every(r=>selR.has(r.id));L.forEach(r=>t?selR.delete(r.id):selR.add(r.id));desenhar()},
+ excluirSel(){
+  const L=db.recipes.filter(r=>selR.has(r.id)),n=L.length;if(!n)return;
+  const nomes=L.slice(0,8).map(r=>esc(r.name)).join('<br>')+(n>8?`<br>e mais ${n-8}`:'');
+  pergunta(n>1?`Excluir ${n} receitas`:'Excluir receita',`${n===db.recipes.length?'<b>São todas as suas receitas.</b> ':''}Não dá para desfazer.<br><br>${nomes}`,n>1?`Excluir ${n} receitas`:'Excluir',()=>{const ids=new Set(L.map(r=>r.id));db.recipes=db.recipes.filter(r=>!ids.has(r.id));selR.clear();salvar('recipes');desenhar();toast(n>1?`${n} receitas excluídas`:'Receita excluída')})},
  moverRec(d){movendo=d.id?[d.id]:[...selR];const at=movendo.length===1?abaDe(db.recipes.find(r=>r.id===movendo[0])):null;modal(movendo.length>1?`Mover ${movendo.length} receitas`:'Mover receita',`<p>Escolha a aba de destino:</p><div class="destinos">${[...abas(),''].map(a=>`<button data-a="moverPara" data-v="${esc(a)}"${a===at?' disabled':''}>${esc(a||'Sem aba')}${a===at?' (atual)':''}</button>`).join('')}<button data-a="moverNova">+ Nova aba…</button></div>`,'')},
  moverPara(d){fechar();moveRec(movendo,d.v)},moverNova(){fechar();criaAba(movendo)},
  renomearAba(){const de=abaR;pedeAba('Renomear aba','Renomear',de,v=>{db.opts.abas=abas().map(a=>a===de?v:a);db.recipes.forEach(r=>{if(abaDe(r)===de)r.folder=v});abaR=v;salvar('opts');salvar('recipes');desenhar()})},
