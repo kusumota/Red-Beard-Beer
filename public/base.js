@@ -1,5 +1,5 @@
 // Base inicial pequena (valores típicos de fichas técnicas). Some ao importar seus dados.
-import {randomUUID as id} from 'node:crypto';
+const id=()=>crypto.randomUUID();
 const t=a=>a.trim().split('\n').map(l=>l.split('|'));const L=o=>({id:id(),seed:true,...o});
 export function seed(){
  const grain=t(`Malte Pilsen|grao|80|2|mostura

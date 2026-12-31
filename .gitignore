@@ -1,5 +1,8 @@
 # receitas e ingredientes do usuário
 dados/
+# gerados por montar.cmd e instalador\montar.ps1
+/Red Beard Beer.exe
+instalador/dist/
 # atalho com caminho deste computador
 *.lnk
 node_modules/

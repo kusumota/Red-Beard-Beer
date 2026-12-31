@@ -1,5 +1,6 @@
 import * as C from './calc.js';
 import {importFile} from './importar.js';
+import * as D from './dados.js';
 /* ---------- utilidades ---------- */
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nf=(v,d=1)=>v==null||!Number.isFinite(+v)?'—':(+v).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:false});
@@ -8,10 +9,12 @@ const uid=()=>crypto.randomUUID(),clone=o=>structuredClone(o),hoje=()=>{const d=
 const dataBR=s=>/^\d{4}-\d\d-\d\d/.test(s||'')?s.slice(0,10).split('-').reverse().join('/'):'—';
 const get=(o,p)=>p.split('.').reduce((a,k)=>a?.[k],o),set=(o,p,v)=>{const k=p.split('.'),l=k.pop();let a=o;for(const x of k)a=a[x]??={};a[l]=v};
 let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2800)};
-const api=async(p,o={})=>{const r=await fetch('/api/'+p,{...o,headers:{'x-app':'1','content-type':'application/json'}});const j=await r.json();if(!r.ok)throw Error(j.erro||r.status);return j};
 let db,R=null,tab='receita',undo=[],filtro='',ferr={},mctx=null;
-const pend={};const salvar=c=>{clearTimeout(pend[c]);pend[c]=setTimeout(async()=>{delete pend[c];try{await api('db/'+c,{method:'PUT',body:JSON.stringify(db[c])})}catch(e){toast('Não foi possível salvar: o programa foi fechado? ('+e.message+')')}},400)};
-addEventListener('beforeunload',()=>{for(const c in pend)fetch('/api/db/'+c,{method:'PUT',keepalive:JSON.stringify(db[c]).length<6e4,headers:{'x-app':'1'},body:JSON.stringify(db[c])})});
+const pend={};const salvar=c=>{clearTimeout(pend[c]);pend[c]=setTimeout(async()=>{delete pend[c];try{await D.gravar(c,db[c])}catch(e){toast('Não foi possível salvar: '+e.message)}},400)};
+const gravarJa=()=>Promise.all(Object.keys(pend).map(c=>{clearTimeout(pend[c]);delete pend[c];return D.gravar(c,db[c])}));
+// ao fechar a janela, confirma o campo em edição e grava o que falta; F5 também não perde nada
+D.antesDeFechar(()=>{document.activeElement?.blur?.();return gravarJa()});
+addEventListener('beforeunload',()=>{gravarJa().catch(()=>{})});
 const opt=()=>({...C.DEFAULTS,...db.opts});
 const ebc=()=>db.opts.cor==='ebc',corV=s=>ebc()?s*1.97:s,corU=()=>ebc()?'EBC':'SRM';
 /* ---------- opções de listas ---------- */
@@ -250,7 +253,7 @@ function blocoAgua(r){
 const poeNota=(t,r)=>{t=t||'';return NOTA.test(t)?t.replace(NOTA,()=>blocoAgua(r)):(t.trimEnd()?t.trimEnd()+'\n\n':'')+blocoAgua(r)};
 const notaAgua=()=>{if(R&&NOTA.test(R.notes||''))R.notes=poeNota(R.notes,R)};
 function novaReceita(){const st=db.style.find(s=>/American Pale Ale/i.test(s.name))||db.style[0],e=db.recipes.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0]?.equip||db.equip[0],r={id:uid(),name:'Nova receita',brewer:db.opts.brewer||'',date:hoje(),folder:abaR||'',type:'grao',style:clone(st||{}),equip:clone(e||{batch:20,boilTime:60,eff:70}),mash:clone(db.mash.find(m=>/67|Medium Body, No/i.test(m.name))||db.mash[0]||{name:'',steps:[]}),ingredients:[],carb:{...clone(db.carb[0]||{type:'priming',temp:20,rate:100}),vols:2.4},age:clone(db.age[0]||{stages:[]}),measured:{},log:[],notes:'',aguaAuto:true};db.recipes.push(r);salvar('recipes');location.hash='receita/'+r.id}
-async function importar(){try{for(const c of Object.keys(pend)){clearTimeout(pend[c]);delete pend[c];await api('db/'+c,{method:'PUT',body:JSON.stringify(db[c])})}const x=await api('importar',{method:'POST'});if(x.erro)return toast(x.erro);const n=Object.values(x.importados).reduce((a,b)=>a+b,0);db=await api('db');db.opts.importado=true;salvar('opts');desenhar();toast(n?`${n} itens importados, incluindo ${x.importados.recipes||0} receitas`:'Nada novo para importar')}catch(e){toast('Falha ao importar: '+e.message)}}
+async function importar(){try{await gravarJa();const x=await D.importarBeerSmith(db),n=Object.values(x).reduce((a,b)=>a+b,0);db.opts.importado=true;salvar('opts');desenhar();toast(n?`${n} itens importados, incluindo ${x.recipes||0} receitas`:'Nada novo para importar')}catch(e){toast('Falha ao importar: '+e.message)}}
 function ajustar(t){const c=C.recalc(R,opt());mctx={o:{v:t==='og'?c.og:c.ibu},ok(){const v=mctx.o.v;if(!(t==='og'?v>1&&v<1.3:v>=0&&v<500))return toast('Valor inválido');if(!(t==='og'?c.og>1:c.ibu>0))return toast(t==='og'?'Adicione fermentáveis primeiro':'Adicione lúpulos primeiro');if(t==='ibu'&&v===0)return toast('Informe um valor maior que zero');marca();troca(t==='og'?C.adjustOG(R,v,opt()):C.adjustIBU(R,v,opt()));fechar();mudou()}};modal(t==='og'?'Ajustar OG':'Ajustar amargor',`<p>As quantidades de ${t==='og'?'fermentáveis':'lúpulo (exceto dry hop)'} serão ajustadas na mesma proporção.</p><div class="campos">${campo(t==='og'?'OG desejada':'IBU desejado','v',t==='og'?'sg':'n',mctx.o.v,'m')}</div>`,'Ajustar')}
 const A={
  nova:novaReceita,abrir:(d)=>location.hash='receita/'+d.id,importar,naoImportar(){db.opts.importado=true;salvar('opts');desenhar()},
@@ -316,4 +319,4 @@ document.addEventListener('change',async e=>{const t=e.target;
   const rid=R.id;marca();set(R,b,v);if(/^mash\.steps\.\d+\.water$/.test(b))R.aguaAuto=false;aguaAuto();notaAgua();salvar('recipes');setTimeout(()=>{if(R?.id===rid)desenhar()});
 });
 /* ---------- início ---------- */
-try{db=await api('db');desenhar();new EventSource('/api/vivo')}catch(e){$('#main').innerHTML='<p class="vazio">Não consegui falar com o programa. Feche e abra de novo pelo iniciar.cmd.</p>'}
+try{db=await D.carregar();desenhar()}catch(e){$('#main').innerHTML=`<p class="vazio">Não consegui abrir seus dados: ${esc(e.message)}.</p>`}

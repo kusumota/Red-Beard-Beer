@@ -2,9 +2,24 @@
 
 Programa local para criar receitas e planejar brassagens, com interface em português.
 
-**Abrir:** dê dois cliques em `iniciar.cmd` (precisa do Node.js 18+; nada mais é instalado).
+**Abrir:** dê dois cliques em `Red Beard Beer.exe`. Não há servidor nem Node.js: a janela usa o WebView2, que já vem no Windows 11.
 Na primeira vez, clique em **Importar meus dados** para trazer receitas e ingredientes de `Documentos\BeerSmith3`. A importação só lê esses arquivos.
 Os dados ficam em `dados\` (com cópia `.bak` da versão anterior). Para fazer backup, copie essa pasta; ela não vai para o Git.
+
+## Desenvolver
+
+| Pasta | Conteúdo |
+|---|---|
+| `public\` | interface e cálculos (HTML, CSS e JavaScript). Edite, salve e aperte **F5** na janela; **F12** abre as ferramentas |
+| `programa\` | janela em C# que mostra a interface e grava os arquivos. Se mudar, rode `montar.cmd` |
+| `lib\` | bibliotecas do WebView2, da Microsoft |
+| `instalador\` | `powershell -ExecutionPolicy Bypass -File instalador\montar.ps1` gera `instalador\dist\Instalar Red Beard Beer.exe` |
+| `test\` | testes dos cálculos: `node --test` (opcional; só aqui o Node.js é usado) |
+
+Depois de clonar, rode `montar.cmd` uma vez para gerar o `Red Beard Beer.exe`. O compilador já vem no Windows.
+No programa instalado, as receitas ficam em `%APPDATA%\Red Beard Beer\dados`.
+
+## Recursos
 
 **Abas de receitas:** crie abas em *Receitas* e arraste as receitas até elas, ou use **Mover**. As pastas do BeerSmith viram abas na importação. Excluir uma aba não apaga receitas.
 
@@ -13,7 +28,7 @@ Os dados ficam em `dados\` (com cópia `.bak` da versão anterior). Para fazer b
 ## Como foi feito
 
 Nenhum código do BeerSmith foi descompilado (a licença dele proíbe) nem copiado. O REA foi usado apenas para ler a tabela de importações do executável.
-As fórmulas são públicas; as constantes foram ajustadas comparando com os resultados gravados nas receitas do próprio usuário. `npm test` refaz a comparação.
+As fórmulas são públicas; as constantes foram ajustadas comparando com os resultados gravados nas receitas do próprio usuário. `node --test` refaz a comparação.
 
 | Cálculo | Base | Situação |
 |---|---|---|
