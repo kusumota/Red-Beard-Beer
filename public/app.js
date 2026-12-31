@@ -261,7 +261,7 @@ const A={
  nova:novaReceita,abrir:(d)=>location.hash='receita/'+d.id,importar,naoImportar(){db.opts.importado=true;salvar('opts');desenhar()},
  renomearRec(d){
   const id=d.id||[...selR][0],r=db.recipes.find(x=>x.id===id);if(!r)return;
-  mctx={ok(){const v=$('#nomeRec').value.replace(/\s+/g,' ').trim();if(!v)return toast('Dê um nome à receita');fechar();if(v===r.name)return;r.name=v;salvar('recipes');desenhar();toast('Receita renomeada')}};
+  mctx={ok(){const v=$('#nomeRec').value.replace(/\s+/g,' ').trim();if(!v)return toast('Dê um nome à receita');fechar();selR.clear();if(v===r.name)return desenhar();r.name=v;salvar('recipes');desenhar();toast('Receita renomeada')}};
   modal('Renomear receita',`<label class="f"><span>Nome da receita</span><input id="nomeRec" maxlength="120" value="${esc(r.name)}"></label>`,'Renomear');
  },
  duplicar(d){const r=clone(db.recipes.find(x=>x.id===d.id));r.id=uid();r.name+=' (cópia)';r.date=hoje();r.measured={};r.log=[];db.recipes.push(r);salvar('recipes');desenhar();toast('Receita duplicada')},
