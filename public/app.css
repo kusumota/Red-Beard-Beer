@@ -61,3 +61,8 @@ nav .logo b{align-self:stretch;margin:-8px -10px 0;padding:9px 4px 7px;text-alig
 #aguaRes p{margin:8px 0 0}
 textarea{field-sizing:content;max-height:440px}
 button.perigo{color:var(--bad);border-color:var(--bad)}button.perigo:hover{background:var(--bad);color:var(--card)}
+/* lista de receitas: cada coluna tem a largura do conteúdo e a sobra vira espaços iguais entre todas */
+table.receitas{display:grid;grid-template-columns:auto fit-content(300px) fit-content(220px) repeat(10,auto);justify-content:space-between;column-gap:12px}
+.receitas thead,.receitas tbody,.receitas tr{display:grid;grid-template-columns:subgrid;grid-column:1/-1}
+.receitas tr{align-items:center;border-bottom:1px solid var(--line)}.receitas tbody tr:last-child{border-bottom:0}
+.receitas th,.receitas td{border:0;padding:6px 0}.receitas td:nth-child(n+4){white-space:nowrap}.receitas button.x{padding:4px 0}.receitas th:first-child,.receitas td:first-child{padding-left:8px}
