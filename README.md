@@ -17,7 +17,7 @@ Os dados ficam em `dados\` (com cópia `.bak` da versão anterior). Para fazer b
 | `test\` | testes dos cálculos: `node --test` (opcional; só aqui o Node.js é usado) |
 
 Depois de clonar, rode `montar.cmd` uma vez para gerar o `Red Beard Beer.exe`. O compilador já vem no Windows.
-No programa instalado, as receitas ficam em `%APPDATA%\Red Beard Beer\dados`.
+O instalador usa `C:\Program Files\Red Beard Beer` por padrão (o Windows pede autorização) e aceita outra pasta. No programa instalado, as receitas ficam em `%APPDATA%\Red Beard Beer\dados`.
 
 ## Recursos
 
