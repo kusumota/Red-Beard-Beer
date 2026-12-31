@@ -28,7 +28,7 @@ small,.soft{color:var(--soft)}small{font-size:12px}
 .tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:4px 0 16px;overflow-x:auto}.tabs button{border:0;background:none;border-bottom:3px solid transparent;border-radius:0;padding:8px 13px;white-space:nowrap}.tabs button.on{border-color:var(--ac);color:var(--ac);font-weight:650}
 .rec{display:grid;grid-template-columns:minmax(0,1fr) 286px;gap:18px;align-items:start}.side{position:sticky;top:0}
 @media(max-width:1020px){.rec{grid-template-columns:1fr}.side{position:static;order:-1}nav{width:160px}main{padding:14px}}
-.campos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 12px}.campos label,.f{display:block}.campos label>span,.f>span{display:block;font-size:12px;color:var(--soft);margin-bottom:3px}.campos .larga{grid-column:1/-1}.campos .dupla{grid-column:span 2}
+.campos{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px 12px}.campos label,.f{display:block}.campos label>span,.f>span{display:block;font-size:12px;color:var(--soft);margin-bottom:3px}.campos .larga{grid-column:1/-1}.campos .dupla{grid-column:span 2}
 .campos .chk{display:flex;gap:8px;align-items:center;padding-top:18px}.campos .chk span{margin:0;color:var(--ink);font-size:13px}
 .un{position:relative;display:block}.un i{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-style:normal;font-size:12px;color:var(--soft);pointer-events:none}.un input{padding-right:42px}
 .st{padding:8px 0}.st .l{display:flex;justify-content:space-between;align-items:baseline}.st b{font-size:17px;font-variant-numeric:tabular-nums}.faixa{position:relative;height:8px;border-radius:4px;background:var(--track);margin-top:5px}.faixa .ok{position:absolute;top:0;bottom:0;border-radius:4px;background:var(--ac);opacity:.38}.faixa .p{position:absolute;top:-3px;width:4px;height:14px;border-radius:2px;background:var(--ink);transform:translateX(-2px)}
@@ -78,3 +78,7 @@ table.receitas{display:grid;grid-template-columns:auto fit-content(300px) fit-co
 .disquete.falta{background:var(--ac);border-color:var(--ac);color:var(--card)}.disquete.difere{color:var(--ac);border-color:var(--ac)}.disquete.igual{color:var(--soft);opacity:.55}
 /* estilo em Nova Receita */
 #estBusca{width:100%;margin-top:6px}#estLista{margin-top:6px;height:236px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:4px}#estLista h4{margin:6px 8px 4px;font-size:13px;color:var(--soft)}#estLista [role=option]{padding:6px 10px;border-radius:6px;cursor:pointer}#estLista [role=option]:hover{background:var(--bg)}#estLista [aria-selected=true],#estLista [aria-selected=true]:hover{background:var(--ac);color:var(--card)}#estLista [aria-selected=true] small{color:inherit}
+/* larguras: nenhum número ou nome pode ficar cortado */
+.etapa{margin-bottom:6px}.etapa>input{flex:2 1 170px;width:auto}.etapa>select{flex:1 1 170px;width:auto}.etapa>.un{flex:0 0 112px}.bar>.qtd{flex:0 0 130px}
+.bar.fixa .nome{field-sizing:content;flex:1 1 auto;width:auto;min-width:200px;max-width:100%}
+.campos .dupla:has(>input[data-b=name]){grid-column:1/-1}
