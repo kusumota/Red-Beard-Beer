@@ -12,9 +12,32 @@ let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on')
 let db,R=null,tab='receita',undo=[],filtro='',ferr={},mctx=null;
 const pend={};const salvar=c=>{clearTimeout(pend[c]);pend[c]=setTimeout(async()=>{delete pend[c];try{await D.gravar(c,db[c])}catch(e){toast('Não foi possível salvar: '+e.message)}},400)};
 const gravarJa=()=>Promise.all(Object.keys(pend).map(c=>{clearTimeout(pend[c]);delete pend[c];return D.gravar(c,db[c])}));
-// ao fechar a janela, confirma o campo em edição e grava o que falta; F5 também não perde nada
-D.antesDeFechar(()=>{document.activeElement?.blur?.();return gravarJa()});
-addEventListener('beforeunload',()=>{gravarJa().catch(()=>{})});
+/* Receita e Opções são rascunhos: só vão para o disco no botão Salvar (ou Ctrl+S).
+   ed = o que está aberto; orig = texto do que está gravado ('' = receita nova, ainda não gravada) */
+let ed=null,recemCriada=null;
+const alvoEd=()=>ed.c==='opts'?db.opts:db.recipes.find(x=>x.id===ed.id),sujo=()=>!!ed&&JSON.stringify(alvoEd())!==ed.orig;
+const confirmaCampo=()=>{if(!mctx)document.activeElement?.blur?.()};
+async function salvarEd(){
+  confirmaCampo();if(!ed)return true;
+  const ruim=[...document.querySelectorAll('#main input[data-u]')].find(e=>ler(e)===undefined);if(ruim){toast('Número inválido: '+ruim.value);ruim.focus();return false}
+  const e=ed,txt=JSON.stringify(alvoEd());
+  try{await D.gravar(e.c,db[e.c])}catch(x){toast('Não foi possível salvar: '+x.message);return false}
+  e.orig=txt;if(ed===e&&!mctx)desenhar();toast(e.c==='opts'?'Opções salvas':'Receita salva');return true;
+}
+function descartar(){
+  if(ed.c==='opts')db.opts=JSON.parse(ed.orig);else if(!ed.orig)db.recipes=db.recipes.filter(x=>x.id!==ed.id);else{const i=db.recipes.findIndex(x=>x.id===ed.id);db.recipes[i]=JSON.parse(ed.orig)}
+  ed=null;undo=[];
+}
+// só segue quando a pessoa escolhe Salvar ou Não salvar; Cancelar deixa tudo como está
+const aoSair=segue=>{mctx={ok(){fechar();salvarEd().then(v=>v&&segue())},nao(){fechar();descartar();segue()}};modal('Salvar alterações?',`<p>${ed.c==='opts'?'As opções têm':`“${esc(alvoEd().name)}” tem`} alterações que ainda não foram salvas.</p>`,'Salvar','<button data-a="naoSalvar" style="margin-right:auto">Não salvar</button>')};
+const bSalvar=()=>{const s=sujo();return`<span class="pendente" id="aviso"${s?'':' hidden'}>Não salvo</span><button class="pri" id="bSalvar" data-a="salvarEd" title="Ctrl+S"${s?'':' disabled'}>Salvar</button>`};
+D.antesDeFechar(async()=>{confirmaCampo();if(sujo()){D.esperar();await new Promise(aoSair)}return gravarJa()});
+addEventListener('beforeunload',e=>{confirmaCampo();gravarJa().catch(()=>{});if(sujo())e.preventDefault()});
+// redesenhar com o botão do mouse apertado trocaria o botão sob o cursor e o clique se perderia
+let apertado=false,fila=[];const solta=()=>{apertado=false;const f=fila;fila=[];f.forEach(x=>setTimeout(x))},depois=f=>apertado?fila.push(f):setTimeout(f);
+addEventListener('pointerdown',e=>{apertado=!e.target.closest?.('select')},true);
+for(const t of ['pointerup','pointercancel','dragend','keydown'])addEventListener(t,solta,true);
+addEventListener('pointermove',e=>{if(apertado&&!e.buttons)solta()},true);
 const opt=()=>({...C.DEFAULTS,...db.opts});
 const ebc=()=>db.opts.cor==='ebc',corV=s=>ebc()?s*1.97:s,corU=()=>ebc()?'EBC':'SRM';
 /* ---------- opções de listas ---------- */
@@ -73,17 +96,25 @@ const COLS={
 };
 /* ---------- navegação ---------- */
 const MENU=[['','receitas','Receitas'],['Ingredientes','db/grain','Maltes'],['','db/hop','Lúpulos'],['','db/yeast','Leveduras'],['','db/misc','Outros'],['','db/water','Águas'],['Perfis','db/equip','Equipamentos'],['','db/mash','Mosturas'],['','db/style','Estilos'],['','db/carb','Carbonatação'],['Programa','ferramentas','Ferramentas'],['','opcoes','Opções']];
-const rota=()=>location.hash.slice(1)||'receitas';
+// tela aberta de fato: só muda depois da checagem de alterações pendentes, nunca direto pelo endereço
+let atual=location.hash.slice(1)||'receitas';const rota=()=>atual;
 function desenhar(){
   const r=rota(),a=document.activeElement?.dataset?.k,ao=document.activeElement?.dataset?.o,sc=$('#main').scrollTop,mesma=$('#main').dataset.r===r+tab;
   $('#nav').innerHTML='<div class="logo"><img src="icone.png" alt=""><b>Red Beard Beer</b></div>'+MENU.map(([g,h,n])=>(g?`<h4>${g}</h4>`:'')+`<a href="#${h}" class="${r===h||(h==='receitas'&&r.startsWith('receita/'))?'on':''}">${n}</a>`).join('');
-  let h;R=null;
-  if(r.startsWith('receita/')){R=db.recipes.find(x=>x.id===r.slice(8));h=R?vReceita():'<p class="vazio">Receita não encontrada.</p>'}
+  let h;R=r.startsWith('receita/')?db.recipes.find(x=>x.id===r.slice(8))||null:null;
+  const c=R?'recipes':r==='opcoes'?'opts':'',id=R?.id;
+  // campos que as telas criam vazios ao desenhar: criados antes da comparação, para só abrir não contar como alteração
+  if(R){R.starter||={L:1,og:1.036,stir:false};R.log??=[];R.measured??={}}
+  if(ed?.c!==c||ed?.id!==id)ed=c?{c,id,orig:id&&id===recemCriada?'':JSON.stringify(R||db.opts)}:null;
+  recemCriada=null;
+  if(r.startsWith('receita/')){h=R?vReceita():'<p class="vazio">Receita não encontrada.</p>'}
   else if(r.startsWith('db/')&&COLS[r.slice(3)])h=vLista(r.slice(3));else if(r==='ferramentas')h=vFerr();else if(r==='opcoes')h=vOpc();else h=vReceitas();
   $('#main').innerHTML=h;$('#main').dataset.r=r+tab;$('#main').scrollTop=mesma?sc:0;
   if(a&&!mctx){const e=[...document.querySelectorAll('#main [data-k]')].find(e=>e.dataset.k===a&&e.dataset.o===ao);if(e){e.focus();if(e.select&&e.type!=='date'&&e.dataset.u)e.select()}}
 }
-addEventListener('hashchange',()=>{filtro='';selR.clear();undo=[];tab='receita';desenhar()});
+addEventListener('hashchange',()=>{
+  confirmaCampo();if(sujo()){const vai=location.hash;history.replaceState(null,'','#'+atual);return aoSair(()=>{location.hash=vai})}
+  atual=location.hash.slice(1)||'receitas';  filtro='';selR.clear();undo=[];tab='receita';desenhar()});
 /* ---------- telas ---------- */
 const copo=(srm)=>`<svg viewBox="0 0 46 58" role="img" aria-label="Cor da cerveja"><path d="M6 12h34l-5 43H11z" fill="${C.srmHex(srm)}" stroke="var(--line)"/><path d="M5 12c-2-6 4-9 8-7 3-5 12-5 15 0 6-3 14 1 13 7z" fill="#fff8ea" stroke="#d9c9a8"/></svg>`;
 /* abas da lista: null = todas, '' = sem aba, texto = aba criada pelo usuário (campo folder da receita, o mesmo das pastas do BeerSmith) */
@@ -120,7 +151,7 @@ const comMostura=()=>R.type==='grao'||R.type==='parcial';
 function vReceita(){
   if(tab==='mostura'&&!comMostura())tab='receita';
   const c=C.recalc(R,opt());
-  return`<div class="bar"><input class="nome" data-b="name" data-o="r" data-k="name" value="${esc(R.name)}" aria-label="Nome da receita"><button data-a="desfazer" ${undo.length?'':'disabled'}>Desfazer</button><button data-a="aguaBrassagem">Água de Brassagem</button><button data-a="escalar">Mudar equipamento</button><button data-a="exportar">Exportar</button><button data-a="imprimir">Imprimir</button></div>
+  return`<div class="bar fixa"><input class="nome" data-b="name" data-o="r" data-k="name" value="${esc(R.name)}" aria-label="Nome da receita"><button data-a="desfazer" ${undo.length?'':'disabled'}>Desfazer</button><button data-a="aguaBrassagem">Água de Brassagem</button><button data-a="escalar">Mudar equipamento</button><button data-a="exportar">Exportar</button><button data-a="imprimir">Imprimir</button>${bSalvar()}</div>
   <div class="tabs">${Object.entries(ABAS).filter(([k])=>k!=='mostura'||comMostura()).map(([k,n])=>`<button data-a="aba" data-t="${k}" class="${k===tab?'on':''}">${n}</button>`).join('')}</div>
   <div class="rec"><div>${({receita:tReceita,mostura:tMostura,agua:tAgua,levedura:tLev,volumes:tVol,sessao:tSessao,folha:tFolha})[tab](c)}</div><aside class="side card" id="painel">${painel(c)}</aside></div>`;
 }
@@ -210,7 +241,7 @@ const sg=v=>nf(v,3),T=[
 const resF=t=>{const o=ferr[t[0]],falta=t[2].some(f=>f[3]!=null&&!Number.isFinite(o[f[0]]));if(falta)return'<span class="soft">Preencha os campos</span>';return`<div class="kv">${t[3](o).map(([a,b])=>`<span>${a}</span><span>${b}</span>`).join('')}</div>`};
 function vFerr(){for(const t of T)ferr[t[0]]??=Object.fromEntries(t[2].map(f=>[f[0],f[3]]));return`<div class="bar"><h1>Ferramentas</h1></div><div class="fer">${T.map(t=>`<div class="card"><h2>${t[1]}</h2>${form(t[2].map(([k,n,u])=>[k,n,u]),ferr[t[0]],'t').replace(/data-b="/g,`data-b="${t[0]}.`).replace(/data-k="/g,`data-k="${t[0]}.`)}<div class="res" data-res="${t[0]}">${resF(t)}</div></div>`).join('')}</div>`}
 function vOpc(){const o=opt(),x={...o,cor:db.opts.cor||'srm'};
-  return`<div class="bar"><h1>Opções</h1></div><div class="card"><h2>Geral</h2>${form([['brewer','Seu nome (novas receitas)','txt','dupla'],['cor','Unidade de cor','cor'],['formula','Fórmula de amargor','formula']],x,'opts')}</div>
+  return`<div class="bar fixa"><h1>Opções</h1><span class="sp"></span>${bSalvar()}</div><div class="card"><h2>Geral</h2>${form([['brewer','Seu nome (novas receitas)','txt','dupla'],['cor','Unidade de cor','cor'],['formula','Fórmula de amargor','formula']],x,'opts')}</div>
   <div class="card"><h2>Lúpulo</h2>${form([['pellet','Ajuste para pellet','pc'],['plug','Ajuste para plug','pc'],['leaf','Ajuste para flor','pc'],['fwh','Primeiro mosto','pc'],['mashHop','Na mostura','pc']],x,'opts')}</div>
   <div class="card"><h2>Mostura e fermentação</h2>${form([['steepEff','Aproveitamento em infusão','pc'],['absorb','Absorção dos grãos (L/kg)','n'],['absorbBiab','Absorção em BIAB (L/kg)','n'],['maltHeat','Calor específico do malte','n'],['grainVol','Volume dos grãos (L/kg)','n'],['pitchAle','Inóculo ale (mi/ml/°P)','n'],['pitchLager','Inóculo lager (mi/ml/°P)','n'],['fgAdjust','Ajustar a FG pela temperatura de mostura','chk','dupla']],x,'opts')}<p><button data-a="padroes">Restaurar valores padrão</button></p></div>
   <div class="card"><h2>Dados</h2><p>Tudo fica na pasta <code>dados</code> do programa, neste computador.</p><button data-a="importar" ${db.temBeerSmith?'':'disabled'}>Importar do BeerSmith 3</button> <label class="btn">Abrir arquivo .bsmx ou .json<input type="file" id="arq" accept=".bsmx,.json" hidden></label></div>`}
@@ -222,21 +253,21 @@ const PER={equip:1,mash:1,style:1,carb:1,age:1};
 function escolher(k){mctx={k,q:''};modal(PER[k]?'Escolher '+({equip:'equipamento',mash:'perfil de mostura',style:'estilo',carb:'carbonatação'}[k]):'Adicionar '+icon[k].toLowerCase(),`<input type="search" id="mbusca" placeholder="Buscar" aria-label="Buscar"><div id="mlista" class="wrap" style="margin-top:10px">${mLista()}</div>`,'')}
 const mLista=()=>{const L=acha(mctx.k,mctx.q);return L.length?tab2(mctx.k,L.slice(0,120),'pegar')+(L.length>120?'<p class="soft">Refine a busca para ver mais.</p>':''):'<p class="vazio">Nada encontrado.</p>'};
 const etapas=o=>`<h3 style="margin-top:14px">Etapas</h3>${o.steps.map((s,i)=>`<div class="bar" style="margin-bottom:6px;flex-wrap:nowrap">${inp(`steps.${i}.name`,'txt',s.name,'m')}${sel(`steps.${i}.type`,OP.sType,s.type,'m')}${['temp:c','time:min','water:L'].map(x=>x.split(':')).map(([a,u])=>inp(`steps.${i}.${a}`,u,s[a],'m')).join('')}<button class="x" data-a="mTiraEtapa" data-i="${i}" aria-label="Remover etapa">✕</button></div>`).join('')}<button data-a="mEtapa">+ Etapa</button>`;
-function editor(k,o,salva,exc){mctx={k,o,salva};const c=()=>form(F[k],o,'m')+(k==='mash'?etapas(o):'');mctx.re=()=>{$('#modal .corpo').innerHTML=c()};modal(o.name||'Novo item',c(),'Salvar',exc?'<button class="x" data-a="mExcluir" style="margin-right:auto">Excluir</button>':'');mctx.exc=exc}
+function editor(k,o,salva,exc,bt='Salvar'){mctx={k,o,salva};const c=()=>form(F[k],o,'m')+(k==='mash'?etapas(o):'');mctx.re=()=>{$('#modal .corpo').innerHTML=c()};modal(o.name||'Novo item',c(),bt,exc?'<button class="x" data-a="mExcluir" style="margin-right:auto">Excluir</button>':'');mctx.exc=exc}
 const pergunta=(t,txt,ok,fn)=>{mctx={fn};modal(t,`<p>${txt}</p>`,ok)};
 /* ---------- alterações ---------- */
 const marca=()=>{undo.push(JSON.stringify(R));if(undo.length>60)undo.shift()};
 // Em receitas novas a água de mostura acompanha os grãos (3 L/kg) até você definir outra quantidade
 const aguaAuto=()=>{if(!R?.aguaAuto)return;const v=C.volumes(R,opt()),s=(R.mash?.steps||[]).filter(s=>s.type==='infusao');if(v.mashW>0&&s.length===1)s[0].water=Math.round(Math.max(0,Math.min(R.mash.biab?1e9:R.razaoAgua>0?v.mashW*R.razaoAgua-v.tunAdd:v.mashW*3,v.totalMash-v.tunAdd))*(R.razaoAgua>0?100:10))/(R.razaoAgua>0?100:10)};
-const mudou=()=>{R=db.recipes.find(x=>x.id===R.id);aguaAuto();notaAgua();salvar('recipes');desenhar()};
+const mudou=()=>{R=db.recipes.find(x=>x.id===R.id);aguaAuto();notaAgua();desenhar()};
 const muda=f=>{marca();f();mudou()};
 const troca=n=>{const i=db.recipes.findIndex(x=>x.id===R.id);db.recipes[i]=n};
 /* ---------- Água de Brassagem ---------- */
 function aguaBrassagem(){
   const de=C.brewWaterInputs(R,opt()),o={...de},m=comMostura();if(m&&!(o.razao>0))o.razao=3;
   const F1=[['envase','Cerveja para envasar','L'],m&&['razao','Razão água/malte (L/kg)','n'],m&&['absorcao','Absorção do malte (L/kg)','n'],['contracao','Contração no resfriamento','pc'],R.equip.boilTime>0&&['evaporacao','Evaporação total','L'],['trubQuente','Trub quente (fica na panela)','L'],['trubFrio','Trub frio e lama (fermentador)','L']].filter(Boolean);
-  mctx={agua:1,o,de,F1,ok(){const e=erroAgua(o,F1);if(e)return toast(e);const q=C.applyBrewWater(R,o,de,opt());q.notes=poeNota(q.notes,q);marca();troca(q);fechar();mudou();toast('Água salva na receita e nas anotações')}};
-  modal('Água de Brassagem',`${m?`<p>Malte na mostura: <b>${nf(de.malte,2)} kg</b>${de.malte>0?'':'. Adicione os maltes à receita para calcular a mostura e a lavagem.'}</p>`:''}<div class="campos">${F1.map(([k,r,u])=>campo(r,k,u,o[k],'m')).join('')}</div><div id="aguaRes" class="res" aria-live="polite">${resAgua()}</div>`,'Salvar na receita');
+  mctx={agua:1,o,de,F1,ok(){const e=erroAgua(o,F1);if(e)return toast(e);const q=C.applyBrewWater(R,o,de,opt());q.notes=poeNota(q.notes,q);marca();troca(q);fechar();mudou();toast('Água aplicada. Clique em Salvar para gravar')}};
+  modal('Água de Brassagem',`${m?`<p>Malte na mostura: <b>${nf(de.malte,2)} kg</b>${de.malte>0?'':'. Adicione os maltes à receita para calcular a mostura e a lavagem.'}</p>`:''}<div class="campos">${F1.map(([k,r,u])=>campo(r,k,u,o[k],'m')).join('')}</div><div id="aguaRes" class="res" aria-live="polite">${resAgua()}</div>`,'Aplicar na receita');
 }
 const erroAgua=(o,F1)=>{const x=F1.find(([k])=>!(Number.isFinite(o[k])&&o[k]>=0));return x?'Preencha: '+x[1]:o.contracao>=50?'A contração deve ser menor que 50%':''};
 function resAgua(){
@@ -254,8 +285,8 @@ function blocoAgua(r){
 }
 const poeNota=(t,r)=>{t=t||'';return NOTA.test(t)?t.replace(NOTA,()=>blocoAgua(r)):(t.trimEnd()?t.trimEnd()+'\n\n':'')+blocoAgua(r)};
 const notaAgua=()=>{if(R&&NOTA.test(R.notes||''))R.notes=poeNota(R.notes,R)};
-function novaReceita(){const st=db.style.find(s=>/American Pale Ale/i.test(s.name))||db.style[0],e=db.recipes.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0]?.equip||db.equip[0],r={id:uid(),name:'Nova receita',brewer:db.opts.brewer||'',date:hoje(),folder:abaR||'',type:'grao',style:clone(st||{}),equip:clone(e||{batch:20,boilTime:60,eff:70}),mash:clone(db.mash.find(m=>/67|Medium Body, No/i.test(m.name))||db.mash[0]||{name:'',steps:[]}),ingredients:[],carb:{...clone(db.carb[0]||{type:'priming',temp:20,rate:100}),vols:2.4},age:clone(db.age[0]||{stages:[]}),measured:{},log:[],notes:'',aguaAuto:true};db.recipes.push(r);salvar('recipes');location.hash='receita/'+r.id}
-async function importar(){try{await gravarJa();const x=await D.importarBeerSmith(db),n=Object.values(x).reduce((a,b)=>a+b,0);db.opts.importado=true;salvar('opts');desenhar();toast(n?`${n} itens importados, incluindo ${x.recipes||0} receitas`:'Nada novo para importar')}catch(e){toast('Falha ao importar: '+e.message)}}
+function novaReceita(){const st=db.style.find(s=>/American Pale Ale/i.test(s.name))||db.style[0],e=db.recipes.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0]?.equip||db.equip[0],r={id:uid(),name:'Nova receita',brewer:db.opts.brewer||'',date:hoje(),folder:abaR||'',type:'grao',style:clone(st||{}),equip:clone(e||{batch:20,boilTime:60,eff:70}),mash:clone(db.mash.find(m=>/67|Medium Body, No/i.test(m.name))||db.mash[0]||{name:'',steps:[]}),ingredients:[],carb:{...clone(db.carb[0]||{type:'priming',temp:20,rate:100}),vols:2.4},age:clone(db.age[0]||{stages:[]}),measured:{},log:[],notes:'',aguaAuto:true};db.recipes.push(r);recemCriada=r.id;location.hash='receita/'+r.id}
+async function importar(){if(sujo())return toast('Salve as opções antes de importar');try{await gravarJa();const x=await D.importarBeerSmith(db),n=Object.values(x).reduce((a,b)=>a+b,0);db.opts.importado=true;salvar('opts');ed=null;desenhar();toast(n?`${n} itens importados, incluindo ${x.recipes||0} receitas`:'Nada novo para importar')}catch(e){toast('Falha ao importar: '+e.message)}}
 function ajustar(t){const c=C.recalc(R,opt());mctx={o:{v:t==='og'?c.og:c.ibu},ok(){const v=mctx.o.v;if(!(t==='og'?v>1&&v<1.3:v>=0&&v<500))return toast('Valor inválido');if(!(t==='og'?c.og>1:c.ibu>0))return toast(t==='og'?'Adicione fermentáveis primeiro':'Adicione lúpulos primeiro');if(t==='ibu'&&v===0)return toast('Informe um valor maior que zero');marca();troca(t==='og'?C.adjustOG(R,v,opt()):C.adjustIBU(R,v,opt()));fechar();mudou()}};modal(t==='og'?'Ajustar OG':'Ajustar amargor',`<p>As quantidades de ${t==='og'?'fermentáveis':'lúpulo (exceto dry hop)'} serão ajustadas na mesma proporção.</p><div class="campos">${campo(t==='og'?'OG desejada':'IBU desejado','v',t==='og'?'sg':'n',mctx.o.v,'m')}</div>`,'Ajustar')}
 const A={
  nova:novaReceita,abrir:(d)=>location.hash='receita/'+d.id,importar,naoImportar(){db.opts.importado=true;salvar('opts');desenhar()},
@@ -287,19 +318,22 @@ const A={
   x.id=uid();x.stock=0;if(k==='grain')x.amount=1000;if(k==='hop'&&!(x.amount>=1))x.amount=20;if(k==='hop'&&!x.time)x.time=x.use==='whirlpool'?15:60;if(k==='yeast'){x.amount=1;x.pkgDate=R.date}if(k==='water')x.amount=Math.round(C.volumes(R,opt()).total*10)/10||x.amount;
   if(k==='grain'&&R.type==='extrato'&&x.use==='mostura')x.use='infusao';if(k==='grain'&&R.type!=='extrato'&&(x.type==='grao'))x.use='mostura';
   marca();R.ingredients.push(x);mudou();toast(x.name+' adicionado')},
- tirar(d){muda(()=>R.ingredients.splice(+d.i,1))},editarIng(d){const i=+d.i,x=R.ingredients[i];editor(x.kind,clone(x),o=>muda(()=>R.ingredients[i]=o))},
- editarPerfil(d){editor(d.c,clone(R[d.c]),o=>muda(()=>R[d.c]=o))},
+ tirar(d){muda(()=>R.ingredients.splice(+d.i,1))},editarIng(d){const i=+d.i,x=R.ingredients[i];editor(x.kind,clone(x),o=>muda(()=>R.ingredients[i]=o),null,'Aplicar')},
+ editarPerfil(d){editor(d.c,clone(R[d.c]),o=>muda(()=>R[d.c]=o),null,'Aplicar')},
  novoItem(d){const b={grain:{kind:'grain',type:'grao',use:'mostura',yield:78,color:3,amount:1000},hop:{kind:'hop',type:'ambos',form:'pellet',use:'fervura',alpha:8,hsi:35,amount:20,time:60,wpTemp:90},yeast:{kind:'yeast',type:'ale',form:'seca',amount:1,cells:200,attMin:75,attMax:80,tempMin:18,tempMax:22},misc:{kind:'misc',type:'outro',use:'fervura',unit:'g',amount:1,time:10,timeUnit:'min'},water:{kind:'water',ph:7,amount:30,ca:0,mg:0,na:0,so4:0,cl:0,hco3:0},equip:{batch:20,eff:70,boilTime:60,boilOff:3,trub:2,coolPct:4,fermLoss:1,topUp:0,topUpKettle:0,hopUtil:100,altitude:0,wpTime:0,wpCarry:true,tunVol:36,tunMass:4000,tunHeat:.12,deadspace:0,tunAddition:0,calcBoil:true},mash:{grainTemp:22,tunTemp:22,spargeTemp:76,deadWater:0,adjEquip:true,steps:[{name:'Sacarificação',type:'infusao',temp:67,time:60,rise:10,water:15}]},carb:{type:'priming',temp:20,rate:100,primer:'Açúcar'}}[d.c];editor(d.c,{...clone(b),id:uid(),name:''},o=>{db[d.c].push(o);salvar(d.c);desenhar()})},
  editarItem(d){const k=d.c,x=db[k].find(i=>i.id===d.id);if(k==='style')return modal(x.name,`<p style="white-space:pre-wrap">${esc(x.notes||'Sem descrição.')}</p>`,'');editor(k,clone(x),o=>{delete o.seed;db[k]=db[k].map(i=>i.id===o.id?o:i);salvar(k);desenhar()},()=>{db[k]=db[k].filter(i=>i.id!==d.id);salvar(k);desenhar()})},
  mExcluir(){const f=mctx.exc,n=mctx.o.name;pergunta('Excluir item',`Excluir “${esc(n)}”?`,'Excluir',f)},mEtapa(){mctx.o.steps.push({name:'Etapa',type:'temperatura',temp:72,time:15,rise:10,water:0});mctx.re()},mTiraEtapa(d){mctx.o.steps.splice(+d.i,1);mctx.re()},
  etapa(){muda(()=>R.mash.steps.push({name:'Etapa',type:R.mash.steps.length?'temperatura':'infusao',temp:R.mash.steps.length?76:67,time:R.mash.steps.length?10:60,rise:10,water:R.mash.steps.length?0:Math.round(C.volumes(R,opt()).mashW*30)/10}))},tirarEtapa(d){muda(()=>R.mash.steps.splice(+d.i,1))},
  agua100(){muda(()=>{R.aguaAuto=false;const v=C.volumes(R,opt()),k=(v.totalMash-v.tunAdd)/v.infusions;if(k>0&&Number.isFinite(k))R.mash.steps.forEach(s=>{if(s.type==='infusao')s.water*=k})})},
  casarAgua(){const a=aguaR(),alvo=db.water.find(w=>w.id===R.alvoAgua);if(alvo)muda(()=>R.salts=C.matchWater(a.base,alvo,a.L,R.semGiz?['chalk']:[]))},
- leitura(){muda(()=>R.log.push({date:hoje(),sg:null,temp:null}))},tirarLeitura(d){muda(()=>R.log.splice(+d.i,1))},padroes(){for(const k in C.DEFAULTS)delete db.opts[k];salvar('opts');desenhar();toast('Valores padrão restaurados')},
+ leitura(){muda(()=>R.log.push({date:hoje(),sg:null,temp:null}))},tirarLeitura(d){muda(()=>R.log.splice(+d.i,1))},padroes(){for(const k in C.DEFAULTS)delete db.opts[k];desenhar();toast('Valores padrão de volta. Clique em Salvar para gravar')},
+ salvarEd,naoSalvar(){mctx?.nao?.()},
 };
 document.addEventListener('click',e=>{if(e.target.id==='modal')return fechar();const b=e.target.closest('[data-a]');if(!b)return;if(b.tagName==='TR'&&e.target.closest('a'))return;e.stopPropagation();A[b.dataset.a]?.(b.dataset)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').innerHTML)fechar();
-  if(e.key==='Enter'){if(e.target.matches('tr[data-a]'))A[e.target.dataset.a](e.target.dataset);else if(e.target.matches('#modal input:not([type=search])')&&$('#modal .pri')){e.target.dispatchEvent(new Event('change',{bubbles:true}));$('#modal .pri')?.click()}else if(e.target.matches('#main input[data-b]'))e.target.blur()}
+  if(e.key==='Enter'){if(e.target.matches('tr[data-a]'))A[e.target.dataset.a](e.target.dataset);else if(e.target.matches('#modal input:not([type=search],[data-b])')&&$('#modal .pri'))$('#modal .pri').click();
+    else if(e.target.matches('input[data-b]'))e.target.blur()} // Enter só confirma o campo; quem salva é o botão
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();if(ed&&!mctx)salvarEd()}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&R&&!e.target.matches('input,textarea')){e.preventDefault();A.desfazer()}});
 /* arrastar receitas até uma aba */
 const alvoAba=e=>movendo.length&&e.target.closest?.('.abas [data-v],.abas .mais'),limpaAlvo=()=>document.querySelectorAll('.abas .alvo').forEach(x=>x.classList.remove('alvo'));
@@ -311,6 +345,7 @@ document.addEventListener('focusin',e=>{if(e.target.matches('input[data-u]'))set
 document.addEventListener('input',e=>{const t=e.target;
   if(t.id==='busca'){filtro=t.value;const r=rota();if(!r.startsWith('db/'))selR.clear();$('#lista').innerHTML=r.startsWith('db/')?tLista(r.slice(3)):listaRec();return}
   if(t.id==='mbusca'){mctx.q=t.value;$('#mlista').innerHTML=mLista();return}
+  if(ed&&['r','opts'].includes(t.dataset.o)&&$('#bSalvar')){$('#bSalvar').disabled=false;$('#aviso').hidden=false}
   if(!t.dataset.b||!t.dataset.u)return;const v=ler(t);if(v===undefined)return;
   if(t.dataset.o==='t'){set(ferr,t.dataset.b,v);const x=T.find(x=>x[0]===t.dataset.b.split('.')[0]);$(`[data-res="${x[0]}"]`).innerHTML=resF(x)}
   else if(t.dataset.o==='m'&&mctx?.agua){mctx.o[t.dataset.b]=v;$('#aguaRes').innerHTML=resAgua()}
@@ -324,10 +359,10 @@ document.addEventListener('change',async e=>{const t=e.target;
   if(v===undefined){toast('Número inválido: '+t.value);t.focus();return}
   const o=raiz(t),b=t.dataset.b;if(get(o,b)===v)return;
   if(t.dataset.o==='t')return;if(t.dataset.o==='m'){set(o,b,v);if(/steps\.\d+\.type/.test(b))mctx.re();return}
-  if(t.dataset.o==='opts'){v===null?delete db.opts[b]:db.opts[b]=v;salvar('opts');setTimeout(desenhar);return}
+  if(t.dataset.o==='opts'){v===null?delete db.opts[b]:db.opts[b]=v;depois(desenhar);return}
   // valores vazios só são aceitos em medições; negativos não fazem sentido fora da altitude
   if(v===null&&!/^(measured|log)\./.test(b))v=0;if(typeof v==='number'&&v<0&&!/altitude|temp/i.test(b)){toast('O valor não pode ser negativo');setTimeout(desenhar);return}
-  const rid=R.id;marca();set(R,b,v);if(/^mash\.steps\.\d+\.water$/.test(b))R.aguaAuto=false;aguaAuto();notaAgua();salvar('recipes');setTimeout(()=>{if(R?.id===rid)desenhar()});
+  const rid=R.id;marca();set(R,b,v);if(/^mash\.steps\.\d+\.water$/.test(b))R.aguaAuto=false;aguaAuto();notaAgua();depois(()=>{if(R?.id===rid)desenhar()});
 });
 /* ---------- início ---------- */
 try{db=await D.carregar();desenhar()}catch(e){$('#main').innerHTML=`<p class="vazio">Não consegui abrir seus dados: ${esc(e.message)}.</p>`}

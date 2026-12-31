@@ -11,6 +11,8 @@ H?.addEventListener('message',e=>{
   sit==='ok'?p[0](txt):sit==='vazio'?p[0](null):p[1](Error(txt));
 });
 const pede=(op,nome='',txt='')=>new Promise((ok,ruim)=>{if(!H)return ruim(Error('abra pelo Red Beard Beer.exe'));const id=++num;espera.set(id,[ok,ruim]);H.postMessage([id,op,nome].join('\n')+'\n'+txt)});
+// a janela fecha sozinha se a página não responder em 4 s; isto avisa que há uma pergunta na tela
+export const esperar=()=>{pede('esperar').catch(()=>{})};
 export const antesDeFechar=f=>{aoFechar=f};
 export const gravar=(c,v)=>pede('gravar',c,JSON.stringify(v));
 const valido=(c,v)=>c==='opts'?!!v&&typeof v==='object'&&!Array.isArray(v):Array.isArray(v);

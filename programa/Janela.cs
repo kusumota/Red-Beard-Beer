@@ -1,7 +1,7 @@
 // Red Beard Beer: janela que mostra public\index.html com o WebView2 do Windows e lê/grava os arquivos em dados\.
 // Não abre porta nem servidor: os arquivos são entregues à página dentro do próprio processo.
 using System;using System.Collections.Generic;using System.Diagnostics;using System.Drawing;using System.IO;using System.Reflection;using System.Runtime.CompilerServices;using System.Runtime.InteropServices;using System.Security.Cryptography;using System.Text;using System.Threading;using System.Windows.Forms;using Microsoft.Web.WebView2.Core;using Microsoft.Web.WebView2.WinForms;
-[assembly:AssemblyTitle("Red Beard Beer")][assembly:AssemblyProduct("Red Beard Beer")][assembly:AssemblyVersion("1.4.1.0")]
+[assembly:AssemblyTitle("Red Beard Beer")][assembly:AssemblyProduct("Red Beard Beer")][assembly:AssemblyVersion("1.5.0.0")]
 static class Principal{
   public static string Raiz,Dados,Navegador;
   [DllImport("user32.dll")]static extern bool SetForegroundWindow(IntPtr h);
@@ -52,8 +52,8 @@ class Janela:Form{
       c.Settings.IsStatusBarEnabled=false;c.Settings.IsPasswordAutosaveEnabled=false;c.Settings.IsGeneralAutofillEnabled=false;
       c.AddWebResourceRequestedFilter("*",CoreWebView2WebResourceContext.All);
       c.WebResourceRequested+=(s,e)=>{if(e.Request.Uri.StartsWith("blob:")||e.Request.Uri.StartsWith("data:"))return;e.Response=Arquivo(amb,e.Request.Uri);};
-      c.NavigationStarting+=(s,e)=>{if(!e.Uri.StartsWith(Origem,StringComparison.Ordinal))e.Cancel=true;else pronta=false;};
-      c.NavigationCompleted+=(s,e)=>{pronta=e.IsSuccess;};c.NewWindowRequested+=(s,e)=>{e.Handled=true;};
+      c.NavigationStarting+=(s,e)=>{if(!e.Uri.StartsWith(Origem,StringComparison.Ordinal))e.Cancel=true;};c.ContentLoading+=(s,e)=>{pronta=false;};
+      c.NavigationCompleted+=(s,e)=>{if(e.IsSuccess)pronta=true;};c.NewWindowRequested+=(s,e)=>{e.Handled=true;};
       c.WebMessageReceived+=(s,e)=>{if(e.Source.StartsWith(Origem,StringComparison.Ordinal))Receber(e.TryGetWebMessageAsString());};
       c.ProcessFailed+=(s,e)=>{if(e.ProcessFailedKind==CoreWebView2ProcessFailedKind.RenderProcessExited)c.Reload();};
       c.Navigate(Origem+"index.html");
@@ -79,6 +79,7 @@ class Janela:Form{
         case "lercopia":r=Ler(Caminho(nome)+".bak",Utf8);break;
         case "gravar":Gravar(Caminho(nome),p[3]);r="";break;
         case "beersmith":if(!BeerSmith.Contains(nome))throw new Exception("nome inválido");r=LerBeerSmith(nome+".bsmx");break;
+        case "esperar":limite.Stop();r="";break;
         case "fechar":limite.Stop();podeFechar=true;BeginInvoke((Action)Close);return;
         case "falhou":limite.Stop();if(MessageBox.Show(this,"Não consegui gravar as últimas alterações.\n\n"+p[3]+"\n\nFechar mesmo assim?",Text,MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)==DialogResult.Yes){podeFechar=true;BeginInvoke((Action)Close);}return;
         default:throw new Exception("operação desconhecida");

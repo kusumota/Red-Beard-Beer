@@ -21,6 +21,8 @@ O instalador usa `C:\Program Files\Red Beard Beer` por padrão (o Windows pede a
 
 ## Recursos
 
+**Salvar:** na receita e em *Opções*, as alterações só são gravadas no botão **Salvar** (ou Ctrl+S). Ao sair ou fechar com algo pendente, o programa pergunta. Na lista de receitas e nos cadastros, cada ação confirmada é gravada na hora.
+
 **Abas de receitas:** crie abas em *Receitas* e arraste as receitas até elas, ou use **Mover**. As pastas do BeerSmith viram abas na importação. Excluir uma aba não apaga receitas.
 
 **Água de Brassagem:** botão no topo da receita. Calcula água de mostura, lavagem e total e grava o resultado nas anotações. O bloco nas anotações se atualiza quando a receita muda; apague-o para parar.
